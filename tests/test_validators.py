@@ -11,18 +11,18 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from validators import (
+    ALLOWED_CATEGORIES,
+    ALLOWED_ENTITY_TYPES,
+    ALLOWED_ERROR_CATEGORIES,
+    ALLOWED_RELATIONS,
+    ALLOWED_SCOPES,
+    ALLOWED_SEVERITIES,
+    ALLOWED_SOURCE_TYPES,
     ValidationError,
-    validate_not_empty,
-    validate_length,
     validate_enum,
     validate_int_range,
-    ALLOWED_CATEGORIES,
-    ALLOWED_SEVERITIES,
-    ALLOWED_ERROR_CATEGORIES,
-    ALLOWED_ENTITY_TYPES,
-    ALLOWED_SCOPES,
-    ALLOWED_RELATIONS,
-    ALLOWED_SOURCE_TYPES,
+    validate_length,
+    validate_not_empty,
 )
 
 

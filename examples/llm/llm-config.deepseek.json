@@ -1,0 +1,9 @@
+{
+  "provider": "deepseek",
+  "base_url": "https://api.deepseek.com",
+  "model": "deepseek-chat",
+  "timeout": 30,
+  "max_tokens": 2048,
+  "max_retries": 3,
+  "retry_delay": 1.0
+}

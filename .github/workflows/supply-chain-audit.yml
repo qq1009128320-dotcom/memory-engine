@@ -15,13 +15,12 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: |
-          pip install pip-audit
-          pip install -r requirements.txt
+      - name: Install pip-audit
+        run: pip install pip-audit
 
       - name: Run pip-audit
-        run: pip-audit --desc on
+        # 直接审计 requirements.txt，避免在 CI 安装 torch/sentence-transformers 等重型依赖
+        run: pip-audit -r requirements.txt --desc on
         continue-on-error: true  # Don't block CI, report only
 
   osv-scanner:

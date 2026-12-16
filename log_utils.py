@@ -7,12 +7,12 @@
     logger.info("something happened", extra={"key": "value"})
 """
 
+import json
 import logging
 import logging.handlers
 import re
 import sys
 from datetime import datetime, timezone
-
 
 # 敏感字段正则（匹配 API key、token、password 等）
 # P2-6: 优化脱敏规则，只匹配长字符串（真实密钥通常较长）
@@ -36,16 +36,53 @@ _SENSITIVE_PATTERNS = [
 ]
 
 
+def redact_sensitive(text: str) -> str:
+    """纯函数：对文本应用敏感信息脱敏规则（供 Filter 与 Formatter 共用）。"""
+    for pattern, replacement in _SENSITIVE_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
 class SensitiveDataFilter(logging.Filter):
-    """自动脱敏日志中的敏感信息。"""
+    """自动脱敏日志中的敏感信息。
+
+    注意：Python logging 中父 logger 的 Filter 不会作用于子 logger 传播上来的记录，
+    因此该过滤器需挂载在输出 handler 上（见 setup_logging），以覆盖所有子 logger。
+    """
 
     def filter(self, record: logging.LogRecord) -> bool:
-        msg = record.getMessage()
-        for pattern, replacement in _SENSITIVE_PATTERNS:
-            msg = pattern.sub(replacement, msg)
-        record.msg = msg
+        record.msg = redact_sensitive(record.getMessage())
         record.args = ()  # 清空 args 避免二次格式化
         return True
+
+
+class JsonFormatter(logging.Formatter):
+    """将日志记录格式化为单行合法 JSON。
+
+    使用 json.dumps 构造输出，确保消息中的双引号、换行、反斜杠等被正确转义。
+    """
+
+    def __init__(self, datefmt: str = "%Y-%m-%dT%H:%M:%S") -> None:
+        super().__init__(datefmt=datefmt)
+        self.converter = lambda *args: datetime.now(timezone.utc).timetuple()
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {
+            "time": self.formatTime(record, self.datefmt),
+            "level": record.levelname,
+            "logger": record.name,
+            "msg": redact_sensitive(record.getMessage()),
+        }
+        exc_text = record.exc_text
+        if record.exc_info and not exc_text:
+            exc_text = self.formatException(record.exc_info)
+        if exc_text:
+            exc_text = redact_sensitive(exc_text)
+            record.exc_text = exc_text
+            payload["exc"] = exc_text
+        if record.stack_info:
+            payload["stack"] = redact_sensitive(self.formatStack(record.stack_info))
+        return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
 
 def setup_logging(
@@ -62,23 +99,22 @@ def setup_logging(
         max_bytes: 单个日志文件最大字节数（触发轮转）
         backup_count: 保留的历史文件数
     """
-    fmt = logging.Formatter(
-        '{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","msg":"%(message)s"}',
-        datefmt="%Y-%m-%dT%H:%M:%S",
-    )
-    fmt.converter = lambda *args: datetime.now(timezone.utc).timetuple()
+    fmt = JsonFormatter(datefmt="%Y-%m-%dT%H:%M:%S")
 
     root = logging.getLogger("memory_engine")
     root.setLevel(getattr(logging, level.upper(), logging.INFO))
-    root.handlers.clear()
+    for handler in list(root.handlers):
+        root.removeHandler(handler)
+        handler.close()
 
-    # 脱敏过滤器
+    # 脱敏过滤器挂到所有输出 handler 上（而非父 logger），
+    # 这样 memory_engine.* 子 logger 传播上来的记录也会被脱敏
     sensitive_filter = SensitiveDataFilter()
-    root.addFilter(sensitive_filter)
 
     # stderr 输出
     console = logging.StreamHandler(sys.stderr)
     console.setFormatter(fmt)
+    console.addFilter(sensitive_filter)
     root.addHandler(console)
 
     # 文件输出（带轮转）
@@ -87,6 +123,7 @@ def setup_logging(
             log_file, maxBytes=max_bytes, backupCount=backup_count, encoding="utf-8"
         )
         file_handler.setFormatter(fmt)
+        file_handler.addFilter(sensitive_filter)
         root.addHandler(file_handler)
 
     # 抑制第三方库噪音

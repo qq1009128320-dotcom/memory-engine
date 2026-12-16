@@ -1,4 +1,4 @@
-.PHONY: help install test lint format clean run audit check
+.PHONY: help install test lint format clean run build audit check
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -24,10 +24,13 @@ format:  ## Auto-format code
 clean:  ## Clean build artifacts
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 	find . -type f -name '*.pyc' -delete
-	rm -rf .pytest_cache .mypy_cache .ruff_cache
+	rm -rf .pytest_cache .mypy_cache .ruff_cache dist build *.egg-info .coverage coverage.xml htmlcov
 
-run:  ## Start MCP server
-	. venv/bin/activate && python3 memory_server.py
+run:  ## Start MCP server (HTTP, 默认端口 8765)
+	. venv/bin/activate && python3 memory_server.py --transport http
+
+build:  ## Build wheel into dist/ (wheel only; for sdist+wheel use `python -m build`)
+	. venv/bin/activate && python3 -m pip wheel --no-deps -w dist .
 
 audit:  ## Run security audit
 	. venv/bin/activate && pip-audit || echo "Install pip-audit: pip install pip-audit"

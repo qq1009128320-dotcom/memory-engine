@@ -1,6 +1,13 @@
 # API Reference
 
-> All 22 MCP tools exposed by Memory Engine. Connect via MCP protocol (stdio or HTTP).
+> All **24** MCP tools exposed by Memory Engine v2.3.0. Connect via MCP using **stdio** or **Streamable HTTP** (default).
+
+## Transports
+
+| Transport | How to start | Default endpoint | Notes |
+|---|---|---|---|
+| **Streamable HTTP** (default) | `memory-engine` or `python memory_server.py` | `http://127.0.0.1:8765/mcp` | Host/port from `--host`/`--port` or `MCP_SERVER_HOST`/`MCP_SERVER_PORT`. Optional Bearer auth via `MCP_AUTH_TOKEN` (`Authorization: Bearer <token>`). |
+| **stdio** | `memory-engine --transport stdio` or `MCP_TRANSPORT=stdio` | — (stdin/stdout) | No network listener, no PID lock, FastMCP banner disabled, stdout is protocol-only, logs go to stderr, `MCP_AUTH_TOKEN` is not used. |
 
 ## Quick Reference
 
@@ -13,6 +20,7 @@
 | `memory_tree_score` | L1 | Adjust relevance score |
 | `memory_tree_delete` | L1 | Delete a record |
 | `memory_tree_reindex` | L1 | Rebuild FAISS index |
+| `memory_reindex_status` | L1 | Check async reindex task status |
 | `memory_tree_summary` | L1 | Hierarchical summary (L0/L1/L2) |
 | `memory_search` | All | Cross-layer search (best for agents) |
 | `memory_stats` | All | Memory system statistics |
@@ -109,15 +117,25 @@ Delete an entry from the memory tree and its FAISS index.
 
 ### `memory_tree_reindex`
 
-Rebuild the FAISS index from scratch. Use after switching embedding models or if index is corrupted.
+Rebuild the FAISS index from scratch. Use after switching embedding models or if the index is corrupted.
 
 **Parameters:**
 | Param | Type | Required | Description |
 |-------|------|----------|-------------|
-| `async_mode` | boolean | ❌ | Run in background (default: false) |
-| `force` | boolean | ❌ | Force reindex even if clean (default: false) |
+| `async_mode` | boolean | ❌ | Run in background and return a `task_id` (default: false) |
 
-**Returns:** `task_id` if async_mode=True, else completion status.
+**Returns:** `task_id` if `async_mode=True` (`{"status": "started", "task_id": ...}`), else completion status (`{"status": ...}`; failures use `{"status": "error", "message": ...}`).
+
+### `memory_reindex_status`
+
+Check the progress of a background reindex task started with `memory_tree_reindex(async_mode=True)`.
+
+**Parameters:**
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| `task_id` | string | ✅ | Task ID returned by `memory_tree_reindex` |
+
+**Returns:** an object with `status` (`"running"`, `"completed"`, `"failed"`, `"rejected"`, or `"not_found"`), `progress` (int), `total` (int), `result` (object or null), and `error` (string or null). `rejected` means another reindex task was already running.
 
 ### `memory_tree_summary`
 
@@ -127,7 +145,7 @@ Get a hierarchical summary of the memory tree.
 | Param | Type | Required | Description |
 |-------|------|----------|-------------|
 | `level` | string | ❌ | `l0` (global), `l1` (grouped), `l2` (expanded), `all` (default) |
-| `group_key` | string | ❌ | Group to expand (required for l2) |
+| `group_key` | string | ❌ | Group to expand for l2 (e.g. `l1:财务`); empty = all groups |
 
 ---
 
@@ -141,8 +159,11 @@ Search ALL 4 layers at once. The best entry point for agents.
 | Param | Type | Required | Description |
 |-------|------|----------|-------------|
 | `query` | string | ✅ | Natural language query |
-| `layers` | string | ❌ | `all` (default) or comma-separated |
+| `layers` | string | ❌ | `all` (default), `memory_tree`, `preferences`, `errors`, or `graph` |
 | `max_results` | integer | ❌ | Max results per layer (default: 20) |
+| `timeout` | number | ❌ | Overall timeout in seconds (default: 30.0) |
+
+**Returns:** A dict keyed by layer (`memory_tree`, `preferences`, `errors`, `graph`), each mapping to a list of results. A layer that times out or fails returns an empty list.
 
 ### `memory_stats`
 
@@ -151,13 +172,22 @@ Get statistics about the memory system.
 **Returns:**
 ```json
 {
-    "memory_tree_count": 87,
-    "preference_count": 42,
-    "error_count": 13,
-    "entity_count": 25,
-    "faiss_index_size": 87
+    "memory_tree_chunks": 87,
+    "preferences": 42,
+    "preferences_disabled": 3,
+    "errors": 13,
+    "errors_resolved": 5,
+    "entities": 25,
+    "relationships": 40,
+    "top_categories": [{"category": "field_alias", "count": 12}],
+    "top_error_types": [{"error_category": "field_selection", "count": 4}],
+    "faiss_indexed": 87,
+    "embedding_model": "all-MiniLM-L6-v2",
+    "vector_dim": 384,
+    "cache": {"search_cache_size": 0, "search_cache_maxsize": 5000, "embed_cache_size": 0, "embed_cache_maxsize": 500}
 }
 ```
+`faiss_indexed` is `-1` if FAISS statistics are unavailable.
 
 ### `memory_health`
 
@@ -303,3 +333,25 @@ Query the full graph for an entity.
 | Param | Type | Required | Description |
 |-------|------|----------|-------------|
 | `entity_name` | string | ✅ | Entity to explore |
+
+---
+
+## Tool Annotations
+
+Every tool is registered with `@mcp.tool` and carries MCP annotations:
+
+- `title` — human-readable tool title
+- `readOnlyHint` — `true` for tools that do not modify stored data
+- `destructiveHint` — `true` for tools that delete or overwrite data
+- `idempotentHint` — `true` when repeating the call has no additional effect
+- `openWorldHint` — always `false` (the server operates on local storage, not open-world external systems)
+
+Annotations are advisory hints for MCP clients (for example to request user confirmation for destructive tools); they are not a security boundary. Review tool permissions in your MCP client.
+
+## Error Semantics
+
+- **Validation errors (`ValidationError`)**: missing/empty required parameters, invalid enum values, malformed JSON fields, control characters/NUL bytes, or values exceeding configured limits (for example `MAX_CONTENT_LENGTH`) are rejected by `validators.py`. The tool call fails with a validation error message describing the invalid parameter.
+- **Rate limiting / concurrency**: concurrent tool calls are bounded by a semaphore (`MAX_CONCURRENT_REQUESTS`, default 50). Under sustained load, calls wait for a slot and may fail with a timeout/rate-limit error rather than overloading the server.
+- **Operational/status errors**: many mutating tools return a structured dict with a `status` field (for example `{"status": "error", "message": "..."}` or `{"status": "not_found"}`). Agents should always check `status` (and `error` for async tasks) instead of assuming success.
+- **Model / embedding errors**: if the embedding model is unavailable (download failed, or `EMBEDDING_LOCAL_ONLY=1` with no cached model), the tool returns an error with guidance on pre-downloading the model.
+- **HTTP authentication errors**: when `MCP_AUTH_TOKEN` is set, requests without a valid `Authorization: Bearer <token>` header are rejected at the HTTP layer before reaching tools.

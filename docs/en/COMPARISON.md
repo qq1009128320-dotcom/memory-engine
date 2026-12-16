@@ -1,6 +1,6 @@
 # Comparison: Memory Engine vs Alternatives
 
-> An honest, detailed comparison of open-source agent memory systems. Updated July 2026.
+> An honest, detailed comparison of open-source agent memory systems. Updated December 2026.
 
 ## Overview
 
@@ -25,9 +25,9 @@
 | **MCP Protocol** | ✅ | ✅ (limited) | ❌ | ❌ | ❌ |
 | **Zero external DBs** | ✅ | ✅ | ❌ (cloud) | ❌ (cloud) | ❌ (cloud) |
 | **Self-hosted** | ✅ | ✅ | ❌ | ✅ (limited) | ❌ |
-| **Heavy deployment** | ✅ | ❌ | N/A | ❌ | N/A |
+| **Heavy deployment** | ❌ (roadmap) | ❌ | N/A | ❌ | N/A |
 | **Production audit** | ✅ (30 checks) | ❌ | ❌ | ❌ | ❌ |
-| **Offline capable** | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Offline capable** | ✅ (after first model download) | ✅ | ❌ | ❌ | ❌ |
 | **CI/CD** | ✅ | ❌ | N/A | ✅ | ✅ |
 | **Docker** | ✅ | ❌ | N/A | ✅ | ✅ |
 | **Feishu/Lark sync** | ✅ | ❌ | ❌ | ❌ | ❌ |
@@ -35,7 +35,7 @@
 
 ## Deep Dive
 
-### Memory Engine — Best for: Production, Enterprise, Offline
+### Memory Engine — Best for: Production, Enterprise, Offline (after model download)
 
 **Strengths:**
 - **4 specialized layers** — no other project separates memory concerns this granularly

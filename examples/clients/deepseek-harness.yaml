@@ -1,0 +1,35 @@
+# DeepSeek Harness (DSH) cordis patch 配置样例（stdio）
+# 前置条件：
+#   - 在仓库根目录执行 `pip install .`；或待 `memory-engine-mcp` 发布到 PyPI 后执行 `pip install memory-engine-mcp`
+#     （截至 2026-12-16，`memory-engine-mcp` 在 PyPI 尚未发布，访问为 404）。
+#   - 安装后提供 `memory-engine` 命令；DSH 不运行包管理器，请确保 `memory-engine` 位于 DSH 进程的 PATH 中，
+#     或在 config.command 中填写可执行文件绝对路径。
+# 用法：
+#   1) 将本文件的 `- insert:` 条目合并进 DSH 的 cordis patch 文件（合并 insert 条目，不要覆盖已有内容）：
+#      - 单 profile：$DSH_HOME/profiles/<name>/cordis.patch.yml
+#      - 全局：$DSH_HOME/cordis.patch.yml
+#      也可用 `dsh web --patch "<本文件路径>"` 临时加载（以实际 CLI 为准）。
+#   2) 启动 DSH：`npx @deepseek-ai/dsh web`（Web UI 默认 http://127.0.0.1:3080，以实际版本为准）。
+#   3) 在对话中调用 `mcp__memory__memory_stats` 或 `mcp__memory__memory_health` 验证。
+# 说明：
+#   - DSH 为 DeepSeek 官方开源 Agent 运行时（developer preview），字段与路径可能随版本变化；
+#     本样例已按官方示例结构核对，但尚未在真实 DSH 环境完成端到端实测，请以 DSH 实际版本文档为准。
+#   - 截至 2026-12-16，DeepSeek 官方聊天/开放平台无公开的第三方插件/MCP/技能市场，也无官方插件索引；
+#     DSH 仅提供实验性的“自定义插件索引”（用户自行添加 JSON 索引 URL），本仓库不宣称“官方插件市场上架”。
+#   - DSH 的 stdio bridge 会在启动子进程前清除凭据样变量与所有 DSH_* 变量；如需 HF_ENDPOINT、
+#     Hugging Face 缓存目录等变量，请写入 config.env（见下方注释示例）。
+#   - 首次 embedding 会从 Hugging Face 下载约 90MB 模型，可能超过默认工具调用超时；可先在终端预热，
+#     或在 config 中适当提高 toolCallTimeoutMs（字段名以实际版本为准）。
+#   - 本样例与 HTTP 版样例共用 id（mcp-memory）与 serverName（memory）；两者只启用其一，同时启用需改名。
+- insert:
+    - id: mcp-memory
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: memory
+        transport: stdio
+        command: memory-engine
+        args: ['--transport', 'stdio']
+        # cwd: !!js process.cwd()
+        # env:
+        #   HF_ENDPOINT: 'https://hf-mirror.com'
+        # toolCallTimeoutMs: 180000

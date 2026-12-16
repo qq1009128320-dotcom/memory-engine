@@ -23,32 +23,38 @@ def sha256(text: str) -> str:
 
 def parse_extraction_result(text: str) -> dict:
     """解析 LLM 提取结果的文本，返回结构化字典。
-    
+
     支持格式：
+    - 纯 JSON（含 ```json ... ``` markdown 围栏）
     - "客户: 腾讯, 部门: 云与智慧产业事业群"
     - "客户=腾讯; 部门=云与智慧产业事业群"
-    - JSON 格式
     """
     import json
     import re
-    
+
     text = text.strip()
-    
+
+    # 去除 markdown 代码围栏（```json ... ``` 或 ``` ... ```）
+    fenced = re.match(r"^```[a-zA-Z]*\s*(.*?)\s*```$", text, re.DOTALL)
+    if fenced:
+        text = fenced.group(1).strip()
+
     # 尝试解析 JSON
     if text.startswith("{"):
         try:
-            return json.loads(text)
+            parsed = json.loads(text)
+            if isinstance(parsed, dict):
+                return parsed
         except json.JSONDecodeError:
             pass
-    
+
     # 解析 "key: value" 或 "key=value" 格式
     result = {}
-    # 匹配 "key: value" 或 "key=value"
     pattern = r'([\w\u4e00-\u9fff]+)\s*[:=]\s*([^,;]+)'
     matches = re.findall(pattern, text)
     for key, value in matches:
         result[key.strip()] = value.strip()
-    
+
     return result if result else {"status": "empty"}
 
 

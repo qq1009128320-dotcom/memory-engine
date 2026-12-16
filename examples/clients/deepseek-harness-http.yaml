@@ -1,0 +1,30 @@
+# DeepSeek Harness (DSH) cordis patch 配置样例（streamable-http）
+# 前置条件：
+#   - 安装 memory-engine：仓库根目录 `pip install .`，或待 `memory-engine-mcp` 发布到 PyPI 后
+#     `pip install memory-engine-mcp`（截至 2026-12-16，`memory-engine-mcp` 在 PyPI 尚未发布，访问为 404）。
+#   - 先启动 HTTP 服务：`memory-engine --transport http --host 127.0.0.1 --port 8765`
+#     （默认端点 http://127.0.0.1:8765/mcp）。
+#   - 若服务端设置了 MCP_AUTH_TOKEN，需在 headers 中携带 `Authorization: Bearer <token>`；
+#     下方 headers 为 !!js 表达式示例（从 DSH 进程环境变量 MCP_TOKEN 读取，字段名以实际版本为准）。
+# 用法：
+#   1) 将本文件的 `- insert:` 条目合并进 DSH 的 cordis patch 文件（合并 insert 条目，不要覆盖已有内容）：
+#      - 单 profile：$DSH_HOME/profiles/<name>/cordis.patch.yml
+#      - 全局：$DSH_HOME/cordis.patch.yml
+#      也可用 `dsh web --patch "<本文件路径>"` 临时加载（以实际 CLI 为准）。
+#   2) 启动 DSH：`npx @deepseek-ai/dsh web`（Web UI 默认 http://127.0.0.1:3080，以实际版本为准）。
+#   3) 在对话中调用 `mcp__memory__memory_stats` 或 `mcp__memory__memory_health` 验证。
+# 说明：
+#   - DSH 为 DeepSeek 官方开源 Agent 运行时（developer preview），字段与路径可能随版本变化；
+#     本样例已按官方示例结构核对，但尚未在真实 DSH 环境完成端到端实测，请以 DSH 实际版本文档为准。
+#   - 截至 2026-12-16，DeepSeek 官方聊天/开放平台无公开的第三方插件/MCP/技能市场，也无官方插件索引；
+#     DSH 仅提供实验性的“自定义插件索引”（用户自行添加 JSON 索引 URL），本仓库不宣称“官方插件市场上架”。
+#   - 本样例与 stdio 版样例共用 id（mcp-memory）与 serverName（memory）；两者只启用其一，同时启用需改名。
+- insert:
+    - id: mcp-memory
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: memory
+        transport: streamable-http
+        url: http://127.0.0.1:8765/mcp
+        # headers:
+        #   Authorization: !!js '`Bearer ${process.env.MCP_TOKEN}`'

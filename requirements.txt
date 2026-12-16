@@ -1,35 +1,38 @@
 # ============================================================================
-# 记忆引擎 (Memory Engine) — 生产级依赖（版本锁定）
+# 记忆引擎 (Memory Engine) — 生产级依赖
+# 版本范围与 pyproject.toml [project.dependencies] 保持一致。
+# 安装: pip install -r requirements.txt
 # ============================================================================
 # Python >= 3.10
 
-# MCP 协议框架
-fastmcp>=3.0.0,<3.1.0
+# MCP 协议框架（FastMCP 4.x）
+fastmcp>=4.0,<5
 
-# SSE 传输（HTTP 服务器）
-uvicorn>=0.35.0,<0.36.0
+# HTTP 传输（Streamable HTTP 服务器 / 鉴权 ASGI app）
+uvicorn>=0.35,<1
 
 # 向量存储 + 嵌入模型
-faiss-cpu>=1.7.4                  # FAISS 向量索引（CPU 版本）
-sentence-transformers>=3.0.0,<3.1.0  # 嵌入模型（all-MiniLM-L6-v2）
-numpy>=1.26.0,<2.0                # 向量计算
-cachetools>=5.3.0,<5.4.0          # TTL 内存缓存
+faiss-cpu>=1.8,<2                # >=1.8 提供 cp312 wheel，1.10+ 提供 cp313 wheel
+sentence-transformers>=3.0,<7    # 嵌入模型（all-MiniLM-L6-v2）
+numpy>=1.26,<3                   # 向量计算
+cachetools>=5.3,<9               # TTL 内存缓存
 
-# HuggingFace Hub（模型下载/缓存）
-huggingface-hub>=0.25.0,<0.26.0
-
-# ONNX 运行时（嵌入模型推理）
-onnxruntime>=1.18,<2.0
+# HuggingFace Hub（模型下载/缓存；Dockerfile snapshot_download 使用）
+huggingface-hub>=0.25,<3
 
 # HTTP 客户端（DeepSeek API 调用、飞书集成）
-httpx>=0.28.1,<0.29.0
+httpx>=0.28.1,<1
 
 # 环境变量管理（.env 文件加载）
-python-dotenv>=1.0,<2.0
+python-dotenv>=1,<2
+
+# 进程/系统工具（PID 锁存活检测、可观测性）
+psutil>=5.9,<8
+
+# 说明：onnxruntime 已移除（全仓未发现任何 import/使用，嵌入推理由
+# sentence-transformers + torch 完成）。
 
 # ============================================================================
-# 开发 / 测试依赖
-# 安装: pip install pytest pytest-asyncio
+# 开发 / 测试依赖见 requirements-dev.txt
+# 安装: pip install -r requirements-dev.txt
 # ============================================================================
-# pytest>=8.0
-# pytest-asyncio>=0.24

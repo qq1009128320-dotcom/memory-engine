@@ -2,8 +2,9 @@
 pytest fixtures for memory engine tests.
 """
 import os
-import sys
 import sqlite3
+import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -12,12 +13,21 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+# 无 faiss-cpu wheel 的平台（如新版 Python）：自动回退到测试 stub（numpy 暴力 L2，结果正确）
+try:
+    import faiss  # noqa: F401
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "_stubs"))
+
+# 跨平台临时目录（Windows 无 /tmp）
+_TMP_DIR = Path(tempfile.gettempdir())
+
 
 @pytest.fixture(autouse=True, scope="function")
 def _setup_env():
     """Set environment variables for the entire test session."""
     os.environ["DEEPSEEK_API_KEY"] = "test-key"
-    os.environ.setdefault("FAISS_INDEX_PATH", "/tmp/test_faiss.index")
+    os.environ.setdefault("FAISS_INDEX_PATH", str(_TMP_DIR / "test_faiss.index"))
     yield
 
 
@@ -34,14 +44,21 @@ def temp_db(monkeypatch, tmp_path):
     conn.commit()
     conn.close()
 
-    import config
     import importlib
-    monkeypatch.setattr(config, "DB_PATH", db_path)
-    os.environ["MEMORY_DB_PATH"] = str(db_path)
+
+    import config
+    # 通过环境变量注入路径后 reload，避免 setattr 被 reload 覆盖
+    monkeypatch.setenv("MEMORY_DB_PATH", str(db_path))
     importlib.reload(config)
 
     yield db_path
 
+    # Windows: 连接池持有 SQLite 文件句柄时删除会报 WinError 32，先关闭连接池
+    try:
+        import memory_server
+        memory_server._conn_pool.close_all()
+    except Exception:
+        pass  # 模块未导入或已清理
     # P2-8: 清理测试数据（虽然 tmp_path 会自动删除，但确保连接已关闭）
     if db_path.exists():
         db_path.unlink(missing_ok=True)

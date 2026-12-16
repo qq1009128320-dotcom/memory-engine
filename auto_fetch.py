@@ -7,23 +7,21 @@ Auto-Fetch — 飞书/本地数据定时同步到 Memory Tree
 2. Hermes cronjob 定时触发：每 20 分钟执行
 """
 
-import hashlib
 import json
+import logging
 import os
 import sqlite3
 import subprocess
 import sys
 import time
-import logging
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 # 统一配置
 ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT))
-from config import DB_PATH, FEISHU_APP_ID, FEISHU_APP_SECRET, FEISHU_ENABLED
-from utils import now as _now, sha256 as _sha256
+from config import DB_PATH
+from utils import now as _now
+from utils import sha256 as _sha256
 
 # 使用 memory_engine 命名空间的 logger，自动启用脱敏过滤器
 logger = logging.getLogger("memory_engine.auto_fetch")
@@ -33,8 +31,12 @@ logger = logging.getLogger("memory_engine.auto_fetch")
 # 同步状态管理
 # ---------------------------------------------------------------------------
 
-def _get_conn() -> sqlite3.Connection:
-    """获取 SQLite 连接并应用完整优化配置。"""
+from contextlib import contextmanager
+
+
+@contextmanager
+def _get_conn():
+    """获取 SQLite 连接并应用完整优化配置（退出时自动 commit / 异常回滚 / 关闭）。"""
     conn = sqlite3.connect(str(DB_PATH), timeout=15, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
@@ -45,7 +47,14 @@ def _get_conn() -> sqlite3.Connection:
     conn.execute("PRAGMA mmap_size=134217728")  # 128MB
     conn.execute("PRAGMA busy_timeout=10000")
     conn.execute("PRAGMA page_size=4096")
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def _update_sync_status(source: str, status: str, items: int = 0, error: str = "") -> None:
@@ -94,10 +103,11 @@ def _ingest_to_memory_tree(source: str, source_type: str, title: str, content: s
 
                 import uuid
                 chunk_id = str(uuid.uuid4())
+                # faiss_id=-1 表示尚未入向量索引，需后续调用 memory_tree_reindex 重建
                 conn.execute(
                     """INSERT INTO memory_tree_chunks
                        (id, source, source_type, title, content, content_hash, score, metadata, faiss_id)
-                       VALUES (?, ?, ?, ?, ?, ?, 1.0, ?, -1)  # P2-8: faiss_id=-1, 需后续调用 memory_tree_reindex 重建向量索引""",
+                       VALUES (?, ?, ?, ?, ?, ?, 1.0, ?, -1)""",
                     (chunk_id, source, source_type, title, content, content_hash, "{}"),
                 )
                 conn.commit()
@@ -273,7 +283,7 @@ def sync_local_files(directories: list[str] | None = None) -> dict[str, int]:
                         content=content,
                     )
                     counts["files"] += 1
-                except Exception as e:
+                except Exception:
                     counts["errors"] += 1
 
     _update_sync_status("local_files", "success", items=counts["files"])
@@ -284,6 +294,20 @@ def sync_local_files(directories: list[str] | None = None) -> dict[str, int]:
 # 主入口
 # ---------------------------------------------------------------------------
 
+def _parse_local_dirs(raw: str | None = None, sep: str | None = None) -> list[str]:
+    """解析 AUTO_FETCH_LOCAL_DIRS 为目录列表。
+
+    P1-11: 使用 os.pathsep 而非硬编码 ":"，避免 Windows 盘符路径（如 C:\\docs）
+    被拆坏；POSIX 下 os.pathsep 仍为 ":"。同时过滤空项与首尾空白。
+    """
+    if raw is None:
+        raw = os.getenv("AUTO_FETCH_LOCAL_DIRS", "")
+    if not raw:
+        return []
+    pathsep = sep or os.pathsep
+    return [item.strip() for item in raw.split(pathsep) if item.strip()]
+
+
 def main() -> None:
     """执行全量同步。"""
     print(f"[{_now()}] Auto-Fetch 开始...")
@@ -293,8 +317,8 @@ def main() -> None:
     print(f"  飞书: {feishu_result}")
 
     # 本地文件同步（如果配置了目录）
-    local_dirs = os.getenv("AUTO_FETCH_LOCAL_DIRS", "").split(":") if os.getenv("AUTO_FETCH_LOCAL_DIRS") else []
-    if local_dirs and local_dirs[0]:
+    local_dirs = _parse_local_dirs()
+    if local_dirs:
         local_result = sync_local_files(local_dirs)
         print(f"  本地文件: {local_result}")
 

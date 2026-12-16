@@ -10,8 +10,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
 
     steps:
       - uses: actions/checkout@v4
@@ -20,44 +21,208 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
 
-      - name: Install dependencies
+      - name: Install lightweight dependencies (no torch)
         run: |
-          python -m venv venv
-          source venv/bin/activate
-          pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest pytest-cov ruff mypy
+          python -m pip install --upgrade pip
+          python -m pip install -e . --no-deps
+          # 测试不依赖真实 embedding 模型/torch：过滤掉 sentence-transformers 与
+          # huggingface-hub（由下方离线 stub 替代），其余运行时依赖从 requirements.txt 读取，
+          # 保证与 pyproject.toml 声明对齐。
+          python - <<'PY' > "$RUNNER_TEMP/ci-runtime.txt"
+          from pathlib import Path
+          skip = {"sentence-transformers", "huggingface-hub"}
+          for line in Path("requirements.txt").read_text(encoding="utf-8").splitlines():
+              clean = line.split("#", 1)[0].strip()
+              if not clean:
+                  continue
+              name = clean
+              for sep in (">", "<", "=", "!", "~", "[", " ", ";"):
+                  name = name.split(sep, 1)[0]
+              if name.strip().lower() not in skip:
+                  print(clean)
+          PY
+          python -m pip install -r "$RUNNER_TEMP/ci-runtime.txt" -r requirements-dev.txt
+
+      - name: Create offline sentence-transformers test stub
+        run: |
+          mkdir -p "$RUNNER_TEMP/me-stubs"
+          cat > "$RUNNER_TEMP/me-stubs/sentence_transformers.py" <<'PY'
+          """Deterministic offline stub for tests (no network/model/torch required)."""
+          import hashlib
+
+          import numpy as np
+
+
+          class SentenceTransformer:
+              def __init__(self, model_name_or_path=None, *args, **kwargs):
+                  self.model_name_or_path = model_name_or_path
+
+              def encode(self, sentences, *args, **kwargs):
+                  single = isinstance(sentences, str)
+                  texts = [sentences] if single else list(sentences)
+                  vectors = []
+                  for text in texts:
+                      digest = hashlib.sha256(str(text).encode("utf-8")).digest()
+                      seed = int.from_bytes(digest[:8], "little")
+                      vec = np.random.default_rng(seed).standard_normal(384).astype("float32")
+                      norm = float(np.linalg.norm(vec)) or 1.0
+                      vectors.append(vec / norm)
+                  arr = np.stack(vectors)
+                  return arr[0] if single else arr
+          PY
 
       - name: Lint with ruff
-        run: |
-          source venv/bin/activate
-          ruff check .
+        run: ruff check .
 
       - name: Type check with mypy
-        run: |
-          source venv/bin/activate
-          mypy memory_server.py config.py validators.py --ignore-missing-imports
+        if: matrix.python-version == '3.12'
+        run: mypy memory_server.py config.py validators.py --ignore-missing-imports
 
-      - name: Run tests
+      - name: Run full test suite
         env:
           DEEPSEEK_API_KEY: test-key
           SKIP_API_KEY_CHECK: "1"
+          PYTHONPATH: ${{ runner.temp }}/me-stubs
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+          EMBEDDING_LOCAL_ONLY: "1"
         run: |
-          source venv/bin/activate
-          # validators + config: 一直通过
-          pytest tests/test_validators.py tests/test_config.py --tb=short -q
-          # memory_server + integration: 跳过需要启动MCP服务的测试
-          # 这些测试需要与运行的server共享端口，在CI中需要特殊处理
-          pytest tests/test_memory_server.py tests/test_integration.py \
-            --tb=short -q -k "not test_ingest_creates_chunk and not test_preference" \
-            --ignore-glob='*integration*' || echo "部分memory_server测试需本地环境跳过"
+          python -m pytest tests/ -q --tb=short \
+            --cov=. --cov-report=xml:coverage.xml --cov-fail-under=0
 
       - name: Upload coverage
+        if: matrix.python-version == '3.12'
         uses: codecov/codecov-action@v4
         with:
           file: ./coverage.xml
           fail_ci_if_error: false
+
+  build-wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip wheel --no-deps -w dist .
+
+      - name: Verify wheel contents
+        run: |
+          python - <<'PY'
+          import glob
+          import re
+          import zipfile
+
+          wheels = glob.glob("dist/*.whl")
+          assert len(wheels) == 1, f"expected exactly 1 wheel, got {wheels}"
+          with zipfile.ZipFile(wheels[0]) as zf:
+              names = set(zf.namelist())
+              assert "schema_data.py" in names, "wheel 缺少 schema_data.py"
+              assert "memory_server.py" in names, "wheel 缺少 memory_server.py"
+              assert "config.py" in names, "wheel 缺少 config.py"
+
+              ep_files = [n for n in names if n.endswith(".dist-info/entry_points.txt")]
+              assert ep_files, "wheel 缺少 entry_points.txt"
+              ep_text = zf.read(ep_files[0]).decode("utf-8")
+              assert re.search(
+                  r"^memory-engine\s*=\s*memory_server:main\s*$", ep_text, re.M
+              ), f"entry_points 不符: {ep_text!r}"
+
+              meta_files = [n for n in names if n.endswith(".dist-info/METADATA")]
+              assert meta_files, "wheel 缺少 METADATA"
+              meta_text = zf.read(meta_files[0]).decode("utf-8")
+              assert "Version: 2.3.0" in meta_text, "wheel 版本元数据不是 2.3.0"
+          print("wheel contents verified:", wheels[0])
+          PY
+
+      - name: Install lightweight runtime dependencies
+        run: |
+          python - <<'PY' > "$RUNNER_TEMP/ci-runtime.txt"
+          from pathlib import Path
+          skip = {"sentence-transformers", "huggingface-hub"}
+          for line in Path("requirements.txt").read_text(encoding="utf-8").splitlines():
+              clean = line.split("#", 1)[0].strip()
+              if not clean:
+                  continue
+              name = clean
+              for sep in (">", "<", "=", "!", "~", "[", " ", ";"):
+                  name = name.split(sep, 1)[0]
+              if name.strip().lower() not in skip:
+                  print(clean)
+          PY
+          python -m pip install -r "$RUNNER_TEMP/ci-runtime.txt"
+
+      - name: Isolated wheel install smoke test
+        env:
+          DEEPSEEK_API_KEY: test-key
+          SKIP_API_KEY_CHECK: "1"
+        run: |
+          set -euo pipefail
+          python -m venv --system-site-packages "$RUNNER_TEMP/smoke-venv"
+          "$RUNNER_TEMP/smoke-venv/bin/python" -m pip install --no-deps dist/*.whl
+
+          mkdir -p "$RUNNER_TEMP/wheel-smoke" "$RUNNER_TEMP/me-home"
+          cd "$RUNNER_TEMP/wheel-smoke"
+          export MEMORY_HOME="$RUNNER_TEMP/me-home"
+          export PATH="$RUNNER_TEMP/smoke-venv/bin:$PATH"
+
+          # 入口脚本可执行（argparse --help 退出码 0）
+          memory-engine --help
+
+          # 从隔离目录导入已安装 wheel（而非源码树），初始化数据库并输出统计
+          python -c "import memory_server as m; m._init_db(); print(m.memory_stats())"
+
+          # 验证数据库落在临时 MEMORY_HOME 下且核心表已创建
+          python - <<'PY'
+          import os
+          import sqlite3
+          from pathlib import Path
+
+          import memory_server as m
+
+          file_path = Path(m.__file__).resolve()
+          assert "site-packages" in str(file_path), f"未加载已安装 wheel: {file_path}"
+
+          m._init_db()
+          stats = m.memory_stats()
+          print(stats)
+          assert "memory_tree_chunks" in stats
+
+          db_path = Path(m.DB_PATH).resolve()
+          home = Path(os.environ["MEMORY_HOME"]).resolve()
+          assert db_path.is_relative_to(home), f"DB_PATH {db_path} 不在 MEMORY_HOME {home} 下"
+
+          conn = sqlite3.connect(str(db_path))
+          try:
+              tables = {
+                  row[0]
+                  for row in conn.execute(
+                      "SELECT name FROM sqlite_master WHERE type='table'"
+                  )
+              }
+          finally:
+              conn.close()
+          expected = {
+              "memory_tree_chunks",
+              "preference_memory",
+              "error_memory",
+              "entities",
+              "relationships",
+          }
+          assert expected <= tables, f"缺少数据表: {sorted(expected - tables)}"
+          print("wheel smoke test OK:", db_path)
+          PY
 
   security:
     runs-on: ubuntu-latest
@@ -71,22 +236,10 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install pip-audit
-
-      - name: Install jq
-        run: sudo apt-get update && sudo apt-get install -y jq
+          python -m pip install pip-audit
 
       - name: Run pip-audit
         run: |
-          pip install -r requirements.txt
-          pip-audit --format json --output pip-audit.json || true
-
-      - name: Check for critical vulnerabilities
-        run: |
-          if [ -f pip-audit.json ]; then
-            CRITICAL=$(jq '[.vulnerabilities[] | select(.severity == "critical")] | length' pip-audit.json)
-            if [ "$CRITICAL" -gt 0 ]; then
-              echo "❌ Found $CRITICAL critical vulnerabilities"
-              exit 1
-            fi
-          fi
+          # 直接审计 requirements.txt，避免安装 torch 等重型依赖；
+          # pip-audit 发现任何已知漏洞都会以非零退出码结束，直接使本 job 失败。
+          pip-audit -r requirements.txt

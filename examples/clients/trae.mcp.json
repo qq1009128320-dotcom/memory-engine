@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "memory-engine": {
+      "command": "memory-engine",
+      "args": ["--transport", "stdio"]
+    }
+  }
+}

@@ -275,13 +275,15 @@ Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 
 ```powershell
 pip install -r requirements.txt
+# 可选（推荐）：在仓库根目录安装本项目，提供 memory-engine 命令
+# pip install .
 ```
 
-**这行命令做了什么？** 从网上下载记忆引擎需要的所有"零件"（Python 库），自动安装。
+**这行命令做了什么？** 从网上下载记忆引擎需要的所有"零件"（Python 库），自动安装。若执行了 `pip install .`，安装后命令行可用 `memory-engine`（PyPI 发行名 `memory-engine-mcp` 当前尚未发布、页面 404，发布前请从仓库根目录本地安装；`pip install memory-engine` 是第三方同名包，请勿安装）。
 
 **⏳ 等待 2-10 分钟**（取决于网络速度）。这期间会：
 1. 下载 FAISS（向量数据库）—— 较大，约 30MB
-2. 下载 ONNX 嵌入模型（all-MiniLM-L6-v2）—— 约 80MB，**首次下载会慢一些**
+2. 安装 `sentence-transformers` 等依赖（embedding 模型 `all-MiniLM-L6-v2` 在首次需要时自动从 Hugging Face 下载，约 90MB，可提前预下载）
 3. 下载其他小工具
 
 **✅ 成功的样子：** 最后几行显示：
@@ -388,7 +390,7 @@ cd C:\tools\memory-engine
 ```powershell
 python -c "
 import os
-os.environ['DEEPSEEK_API_KEY'] = 'test-key'
+os.environ['LLM_API_KEY'] = 'test-key'  # 可选：跳过启动时 API Key 缺失告警（MCP server 本身不需要 LLM Key）
 
 from memory_server import _init_db, memory_stats, memory_tree_ingest, memory_health
 

@@ -1,47 +1,50 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+# PEP 639（license 表达式 + license-files）需要 setuptools >= 77.0.3
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "memory-engine"
-version = "2.2.0"
+name = "memory-engine-mcp"
+version = "2.3.0"
 description = "Enterprise-grade four-layer agent memory system — Memory Tree + Preferences + Error Correction + Knowledge Graph"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Memory Engine Team" }]
-license = { text = "MIT" }
+# PEP 639: 使用 SPDX license 表达式（替代已弃用的 license={text=...} 与 License classifier）
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["mcp", "agent-memory", "faiss", "knowledge-graph", "rag", "llm"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Database :: Database Engines/Servers",
 ]
 dependencies = [
-    # MCP protocol framework (FastMCP 3.x for SSE transport)
-    "fastmcp>=3.0.0,<3.1.0",
-    # HTTP server (SSE transport)
-    "uvicorn>=0.35.0,<0.36.0",
-    # Vector search engine (CPU version, 4GB RAM for 500K vectors)
-    "faiss-cpu>=1.7.4,<1.8.0",
-    # Embedding model (all-MiniLM-L6-v2, 384-dim, ~80MB)
-    "sentence-transformers>=3.0.0,<3.1.0",
-    # Numerical computation (P3-2: 与 requirements.txt 保持一致)
-    "numpy>=1.26.0,<2.0",
-    # TTL in-memory cache (no Redis needed)
-    "cachetools>=5.3.0,<5.4.0",
-    # HuggingFace Hub (model download/cache)
-    "huggingface-hub>=0.25.0,<0.26.0",
-    # ONNX runtime (embedding inference)
-    "onnxruntime>=1.18,<2.0",
-    # HTTP client (DeepSeek API + Feishu integration)
-    "httpx>=0.28.1,<0.29.0",
-    # Environment management (.env file loading)
-    "python-dotenv>=1.0,<2.0",
+    # MCP 协议框架（FastMCP 4.x；代码保留 3.x 兼容分支，但仅 4.2.7 实测验证）
+    "fastmcp>=4.0,<5",
+    # HTTP 服务器（Streamable HTTP 传输；启用 Bearer token 时由 uvicorn 托管 ASGI app）
+    "uvicorn>=0.35,<1",
+    # 向量检索（CPU 版；>=1.8 提供 cp312/cp313 wheel，1.10+ 提供 cp313）
+    "faiss-cpu>=1.8,<2",
+    # 嵌入模型运行时（all-MiniLM-L6-v2, 384-dim；懒加载，仅首次 embedding 时导入）
+    "sentence-transformers>=3.0,<7",
+    # 数值计算（numpy 2.x 与 faiss-cpu 1.8+/sentence-transformers 6.x 兼容）
+    "numpy>=1.26,<3",
+    # TTL 内存缓存（无需 Redis）
+    "cachetools>=5.3,<9",
+    # HuggingFace Hub（模型下载/缓存；sentence-transformers 6.3 要求 >=1.3,<3，实测 2.6.0）
+    "huggingface-hub>=0.25,<3",
+    # HTTP 客户端（DeepSeek API + 飞书集成）
+    "httpx>=0.28.1,<1",
+    # 环境变量管理（.env 文件加载）
+    "python-dotenv>=1,<2",
+    # 进程自省（PID 锁存活校验）
+    "psutil>=5.9,<8",
 ]
 
 [project.optional-dependencies]
@@ -52,6 +55,10 @@ dev = [
     "ruff>=0.4",
     "mypy>=1.10",
     "pip-audit>=2.7",
+    # Python 3.10 无 stdlib tomllib，供 tests/test_packaging_metadata.py 读取 pyproject
+    "tomli>=2.0; python_version < '3.11'",
+    # tests/test_domestic_docs.py 校验 DSH YAML 示例结构
+    "pyyaml>=6.0",
 ]
 
 [project.urls]
@@ -61,16 +68,38 @@ Documentation = "https://github.com/qq1009128320-dotcom/memory-engine#readme"
 Changelog = "https://github.com/qq1009128320-dotcom/memory-engine/blob/main/CHANGELOG.md"
 
 [project.scripts]
-# P3-1 修复: memory_server 没有 main() 函数，入口是 if __name__ == "__main__"
-# 移除无效 entry point，改为文档说明启动方式
-# memory-engine = "memory_server:main"  # 已移除，使用: python -m memory_server 或直接运行
+# 安装 wheel 后提供 CLI 入口：memory-engine [--transport {stdio,http}] [--host ...] [--port ...]
+memory-engine = "memory_server:main"
 
 [tool.setuptools]
-py-modules = ["memory_server", "config", "validators", "log_utils", "observability"]
-
+# 仓库为扁平顶层模块布局（无子包）；逐项列出所有顶层运行时模块。
+# test_21_tools.py / test_capabilities.py 为本地验证脚本，audit.py 为本地审计脚本，均不纳入发行模块。
+# schema_data.py 内嵌 SCHEMA_SQL，解决 wheel 安装后没有同级 schema.sql 的资源加载问题。
+py-modules = [
+    "memory_server",
+    "config",
+    "validators",
+    "log_utils",
+    "observability",
+    "utils",
+    "llm_client",
+    "auto_fetch",
+    "summary_tree",
+    "db_migrations",
+    "extract_facts",
+    "run_extraction",
+    "cron_extract",
+    "schema_data",
+]
+# 说明：扁平 py-modules（无 package）布局下 setuptools 不会把根目录 schema.sql 复制到 site-packages，
+# 旧的 package-data 声明无效且已移除；源码/Docker 部署继续直接读取仓库根目录 schema.sql，
+# pip/wheel 安装态由 schema_data.SCHEMA_SQL 提供 schema。
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+exclude = [".testenv"]  # 本地验证脚本（e2e/deep/perf），非发布资产
+
+[tool.ruff.lint]
 select = [
     "E",   # pycodestyle errors
     "F",   # pyflakes
@@ -80,10 +109,23 @@ select = [
     "UP",  # pyupgrade
     "RUF", # ruff-specific rules
 ]
-ignore = ["E501"]  # line length handled by formatter
+# E501: 行长度交给 formatter；RUF001-003: 中文注释/文案中的全角标点是正常表达
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]
 
-[tool.ruff.per-file-ignores]
+[tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "ARG"]  # allow assert in tests, unused args in fixtures
+# 入口脚本模式：先 sys.path.insert 再导入项目模块，E402 是刻意为之；
+# audit.py 为单行断言脚本风格，E702 可接受。
+"memory_server.py" = ["E402", "RUF022"]  # 延迟导入 + __all__ 按功能分组
+"auto_fetch.py" = ["E402"]
+"cron_extract.py" = ["E402"]
+"extract_facts.py" = ["E402"]
+"run_extraction.py" = ["E402"]
+"summary_tree.py" = ["E402"]
+"audit.py" = ["E402", "E701", "E702"]
+"test_21_tools.py" = ["E402"]
+"test_capabilities.py" = ["E402"]
+"scripts/*" = ["E402", "E702"]
 
 [tool.mypy]
 python_version = "3.10"

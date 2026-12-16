@@ -1,7 +1,11 @@
 # Memory Engine Enterprise
 
 > Production-grade persistent memory for enterprise AI agents.
-> Self-hosted. On-premise. Your data never leaves your network.
+> Self-hosted and local-first: the MCP server stores memories in local SQLite/FAISS files and does not call external LLM APIs. The first-time embedding model download contacts Hugging Face unless the model is pre-provisioned or `EMBEDDING_LOCAL_ONLY=1` is set. See [PRIVACY.md](../../PRIVACY.md).
+
+**Transport (open-source 2.3.0):** the MCP server supports **Streamable HTTP** by default (`http://127.0.0.1:8765/mcp`, optional Bearer auth via `MCP_AUTH_TOKEN`) and **stdio** explicitly (`memory-engine --transport stdio` or `MCP_TRANSPORT=stdio`).
+
+> **Scope note:** the current open-source release (v2.3.0, MIT) implements the lightweight **FAISS + SQLite** deployment with **24 MCP tools**. Items marked **Roadmap** below are planned and not included in the current codebase. Other ✅ entries in the Enterprise column describe commercial services or planned enterprise offerings, not features shipped in the open-source v2.3.0 codebase; contact us for availability timelines.
 
 ---
 
@@ -13,19 +17,19 @@
 | **Preferences (L2)** — Learned rules | ✅ | ✅ |
 | **Error Memory (L3)** — Auto-learn from mistakes | ✅ | ✅ |
 | **Knowledge Graph (L4)** — Entity relationships | ✅ | ✅ |
-| **22 MCP Tools** | ✅ | ✅ |
+| **24 MCP Tools** | ✅ | ✅ |
 | **FAISS + SQLite (lightweight)** | ✅ | ✅ |
 | **Docker + systemd** | ✅ | ✅ |
 | **CI/CD** | ✅ | ✅ |
 | **30-point audit** | ✅ | ✅ |
 | **Availability** | Community support | **SLA-backed 99.9%** |
-| **Milvus + PostgreSQL + Redis (heavy)** | ❌ | ✅ |
-| **Multi-node cluster** | ❌ | ✅ |
-| **Horizontal scaling (10M+ vectors)** | ❌ | ✅ |
-| **LDAP / SSO integration** | ❌ | ✅ |
-| **Audit log export (Elasticsearch)** | ❌ | ✅ |
-| **Grafana + Prometheus monitoring** | ❌ | ✅ |
-| **Data encryption at rest** | ❌ | ✅ |
+| **Milvus + PostgreSQL + Redis (heavy)** | ❌ | 🗺️ Roadmap |
+| **Multi-node cluster** | ❌ | 🗺️ Roadmap |
+| **Horizontal scaling (10M+ vectors)** | ❌ | 🗺️ Roadmap |
+| **LDAP / SSO integration** | ❌ | 🗺️ Roadmap |
+| **Audit log export (Elasticsearch)** | ❌ | 🗺️ Roadmap |
+| **Grafana + Prometheus monitoring** | ❌ | 🗺️ Roadmap |
+| **Data encryption at rest** | ❌ | 🗺️ Roadmap |
 | **WeChat Work / DingTalk integration** | ❌ | ✅ |
 | **Private deployment training** | ❌ | ✅ |
 | **Phone / WeChat technical support** | ❌ | ✅ |
@@ -34,13 +38,13 @@
 
 ## Why Enterprise?
 
-### 1. Your Data Stays Yours
+### 1. Your Data Stays Local
 
-Unlike cloud-only solutions (Mem0, Letta), Memory Engine Enterprise deploys entirely within your network. No data ever leaves your premises. No third-party API calls. No cloud dependencies.
+Unlike cloud-only solutions (Mem0, Letta), Memory Engine runs entirely on your own infrastructure. The MCP server stores memory data in local SQLite/FAISS files and does not make third-party LLM or API calls. The only server-initiated network access is the first-time embedding model download from Hugging Face (disable with `EMBEDDING_LOCAL_ONLY=1` and pre-download the model for air-gapped deployments). Optional repository scripts that call the configured LLM provider (DeepSeek by default) or Feishu/Lark run only when you invoke them manually; see [PRIVACY.md](../../PRIVACY.md) for details.
 
-### 2. Scale to Millions of Vectors
+### 2. Scale to Millions of Vectors (Roadmap)
 
-The open-source version handles up to ~100K vectors on a single node. Enterprise adds Milvus + PostgreSQL + Redis, supporting **10M+ vectors** across a cluster with horizontal scaling.
+The open-source version handles up to ~100K vectors on a single node with FAISS + SQLite. The planned enterprise heavy deployment adds Milvus + PostgreSQL + Redis, targeting **10M+ vectors** across a cluster with horizontal scaling — this is a roadmap item, not part of current v2.3.0.
 
 ### 3. Production Monitoring
 
@@ -97,7 +101,9 @@ Grafana dashboards for real-time monitoring. Prometheus metrics. Elasticsearch a
 | OS | Linux (Ubuntu 22.04+, Debian 12+) |
 | Python | 3.10+ |
 
-### Heavy (Milvus + PostgreSQL + Redis)
+### Heavy (Milvus + PostgreSQL + Redis) — Roadmap
+
+> Not included in the current v2.3.0 codebase; planned enterprise deployment.
 
 | Component | Spec |
 |-----------|------|
@@ -126,6 +132,7 @@ Grafana dashboards for real-time monitoring. Prometheus metrics. Elasticsearch a
 - [Download from GitHub](https://github.com/qq1009128320-dotcom/memory-engine)
 - [Quick Start Guide](QUICKSTART.md)
 - [Architecture Overview](ARCHITECTURE.md)
+- [Privacy Policy](../../PRIVACY.md) · [Security Policy](../../SECURITY.md)
 
 **Need enterprise?** Contact us:
 - Email: [1009128320@qq.com](mailto:1009128320@qq.com)
@@ -134,4 +141,4 @@ Grafana dashboards for real-time monitoring. Prometheus metrics. Elasticsearch a
 ---
 
 *All prices in RMB. International pricing available on request.*
-*Enterprise features are under active development — contact us for availability timelines.*
+*Enterprise roadmap features are under active development — contact us for availability timelines. Roadmap items are not included in the current open-source v2.3.0 release.*

@@ -19,8 +19,7 @@ import json
 from typing import Any
 
 # 从 utils 导入共享函数（P2-9）
-from utils import parse_extraction_result, empty_result as _empty_result
-
+from utils import parse_extraction_result
 
 # ---------------------------------------------------------------------------
 # LLM 提示词模板

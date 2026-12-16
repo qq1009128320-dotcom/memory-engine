@@ -6,6 +6,50 @@
 
 ---
 
+## [Unreleased]
+
+### ✅ 新增
+- **统一多模型 LLM 配置（可选脚本）**：`llm_client.py` 支持 OpenAI 兼容的统一配置，优先级为 **环境变量/`.env` > LLM JSON 配置文件 > provider 预设 > 内置默认值**。`LLM_PROVIDER` 支持预设 `deepseek`（默认）、`openai`、`dashscope`（别名 `qwen`）、`moonshot`（别名 `kimi`）、`zhipu`（别名 `glm`）、`siliconflow`、`openai-compatible`（别名 `custom`/`compatible`，未知 provider 也按此类处理）；新增/统一 `LLM_BASE_URL`、`LLM_ENDPOINT`、`LLM_API_KEY`、`LLM_MODEL`、`LLM_TIMEOUT`、`LLM_MAX_TOKENS`、`LLM_MAX_RETRIES`、`LLM_RETRY_DELAY`、`LLM_CONFIG_FILE`（未指定时自动加载 `<DATA_DIR>/llm-config.json`，JSON 键兼容小写与 `LLM_*` 大写）；兼容旧 `DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL`（旧 Base URL 仅在 `provider=deepseek` 或未显式指定 provider 时生效）。`run_extraction.py`、`summary_tree.py` 已接入；MCP server 本身仍不调用 LLM、无需 LLM API Key。
+- **LLM 配置示例**：新增 `examples/llm/`（`README.md`、`llm-config.deepseek.json`、`llm-config.dashscope.json`、`llm-config.openai-compatible.json`）。
+- **DSH 适配文档与样例**：补充 DeepSeek Harness 端到端接入说明（`npx @deepseek-ai/dsh web`、`$DSH_HOME/profiles/<name>/cordis.patch.yml` / `$DSH_HOME/cordis.patch.yml`、`dsh web --patch`、`mcp__memory__memory_stats` / `mcp__memory__memory_health`）；明确 DSH 为 developer preview、尚未在真实 DSH 环境端到端实测；口径保持“DeepSeek 官方无公开第三方插件市场/官方索引，DSH 仅提供实验性自定义插件索引（用户自建 JSON 索引 URL）”，不宣称官方市场上架。
+
+### ✅ 修复
+- **DSH cordis patch 样例结构**：`examples/clients/deepseek-harness.yaml` 与 `deepseek-harness-http.yaml` 改为官方 cordis patch 的顶层 `- insert:` 包装结构（裸 `- id:` 仅覆盖已有条目）；修正注释中 `memory-engine-mcp` 已上架 PyPI 的误导（当前尚未发布、访问为 404，发布前使用仓库根 `pip install .`）；补充 stdio bridge 环境变量过滤、首次 embedding 约 90MB 与超时提示、两样例共用 `id`/`serverName` 需二选一或改名、HTTP 启动命令与 Bearer header 示例。
+- **配置与文档清理**：移除已不再使用的 `FEISHU_APP_ID` / `FEISHU_APP_SECRET`（仅保留 `FEISHU_ENABLED`）；删除 `migrate_add_faiss_id.py`、`setup.sh`、`sync_all.sh`、`scripts/demo.sh`、`scripts/demo_record.py`、`docs/deploy-key-setup.md`；清理 ChromaDB / `onnxruntime` 残留与死代码；`cron_extract.py` 移除未使用的 `--days` 参数；`scripts/reindex_via_mcp.py` 支持 `--url` / `MCP_URL` 与 `MCP_AUTH_TOKEN`；`scripts/daily_backup.py` 默认使用配置数据目录（`<DATA_DIR>/backups`，可用 `BACKUP_DIR` 覆盖）。
+- **文档与测试同步**：README（中英文）、`PRIVACY.md`、`docs/zh/DOMESTIC_CLIENTS.md`、`docs/zh/DOMESTIC_MARKETPLACE.md`、`docs/en/*`、`docs/windows-deploy-guide.md`、`SKILL.md` 同步统一 LLM 配置、DSH 说明与清理后脚本路径；新增 `tests/test_domestic_docs.py` 回归检查 DSH YAML 结构、`examples/llm/*.json`、文档关键口径与本地链接有效性。
+
+---
+
+## [v2.3.0] - 2026-12-15（插件市场上架准备版）
+
+### ✅ 新增
+- **stdio 传输与 `memory-engine` CLI**：新增 `main()` 与 console script `memory-engine`，支持 `--transport {stdio,http}`（默认 `http`，可由环境变量 `MCP_TRANSPORT` 设置，缺省 `"http"`）、`--host`、`--port`。HTTP 仍为默认：`memory-engine` 或 `python memory_server.py` 启动 Streamable HTTP，默认 `http://127.0.0.1:8765/mcp`（`MCP_SERVER_HOST`/`MCP_SERVER_PORT` 可改）。stdio 模式显式 `memory-engine --transport stdio` 或 `MCP_TRANSPORT=stdio`：不启用 PID 单实例锁、禁用 FastMCP banner、stdout 仅协议输出、日志走 stderr。
+- **可选 HTTP Bearer 鉴权**：设置 `MCP_AUTH_TOKEN` 后 HTTP 请求需携带 `Authorization: Bearer <token>`（建议至少 32 字符随机令牌；非回环绑定且无 token 时启动告警；stdio 模式不使用该令牌）。
+- **24 工具与 annotations**：全部 24 个 `@mcp.tool` 补充 tool annotations（`title`、`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint=False`）；补全 `memory_reindex_status`、`memory_tree_delete`、`error_delete` 等工具文档。
+- **首次模型自动下载与离线开关**：首次需要 embedding 且本地无 `sentence-transformers/all-MiniLM-L6-v2` 缓存时自动从 Hugging Face 下载（约 90MB，仅首次联网）；设置 `EMBEDDING_LOCAL_ONLY=1` 可禁用自动下载（需预先下载模型，如 `hf download sentence-transformers/all-MiniLM-L6-v2`；huggingface-hub 0.x 用 `huggingface-cli download ...`）；下载失败返回含指引的错误。
+- **用户数据目录 `MEMORY_HOME`**：安装包（无 `schema.sql` 的 wheel）默认数据目录为 Windows `%LOCALAPPDATA%\memory-engine`、macOS `~/Library/Application Support/memory-engine`、Linux `$XDG_DATA_HOME/memory-engine` 或 `~/.local/share/memory-engine`；源码检出/Docker 旧布局（配置目录含 `schema.sql`）仍默认项目目录以保持兼容。数据文件包括 `memory.db`（含 WAL/SHM）、`faiss.index`、`.memory_server.pid`、`.metrics.json`，可用 `MEMORY_DB_PATH`/`ENTERPRISE_MEMORY_DB`/`FAISS_INDEX_PATH`/`MEMORY_PID_FILE`/`PID_FILE` 覆盖；`.env` 从 cwd/项目目录/数据目录加载（环境变量优先）。
+- **schema_data 内嵌打包**：将数据库 schema 内嵌进包数据，修复 wheel 安装态缺少 `schema.sql` 的问题。
+- **隐私政策**：新增 `PRIVACY.md`，说明本地存储、网络访问、可选脚本外部出口与用户控制。
+- **PyPI 发行名变更**：发行包名改为 `memory-engine-mcp`（原发行名 `memory-engine` 已被 PyPI 第三方占用，请勿再安装旧名）；安装后的 console script 仍为 `memory-engine`，模块名与仓库地址不变，版本保持 2.3.0。所有安装/uvx 文档命令统一使用 `memory-engine-mcp`。
+- **国内客户端与上架文档**：README 新增“国内平台接入 / Domestic Clients”章节；新增 `docs/zh/DOMESTIC_CLIENTS.md`（Trae CN、Qoder CN、WorkBuddy、CodeBuddy、Kimi Code、Qwen Code、豆包工作、DeepSeek Harness 等接入步骤与排障）、`docs/zh/DOMESTIC_MARKETPLACE.md`（ModelScope MCP 广场上架材料与后续渠道清单）；新增 `examples/clients/` 可复制配置样例、仓库根 `.trae/mcp.json` 与 `.mcp.json`、品牌图标 `assets/icon.svg` 与 `assets/icon.png`。
+- **平台技能包（WorkBuddy / Trae / Qoder）**：新增 `platforms/skills/memory-engine/{workbuddy,trae,qoder}/SKILL.md`（共用正文、各自独立 frontmatter：WorkBuddy 8 个必填字段、Trae `name`/`description`/`user-invocable`/`disable-model-invocation`、Qoder `name`/`description`）与 Trae 项目技能 `.trae/skills/memory-engine/SKILL.md`；技能正文覆盖前置依赖、调用时机、24 个工具准确参数/枚举、常用示例与边界。
+- **技能打包脚本与测试**：新增 `scripts/package_skills.py`（仅标准库；校验 frontmatter 与体积上限，确定性 ZIP 输出到 `dist/skills/`：`memory-engine-workbuddy-skill-2.3.0.zip` 内含 `memory-engine/SKILL.md`，Trae/Qoder 为顶层 `SKILL.md`）；新增 `tests/test_skills_packaging.py` 覆盖 zip 名称/内部路径/大小限制/frontmatter 必填字段/三平台正文与 `.trae` 同步/24 工具名一致性。
+- **国内文档精确化**：移除未证实的 WorkBuddy 旧路径变体；`DOMESTIC_CLIENTS.md` 新增“平台技能包”章节（三端导入方法与 zip 结构）、补充 PID 精确规则（`MEMORY_PID_FILE` > `PID_FILE` > `<DATA_DIR>/.memory_server.pid`，相对路径保持当前工作目录语义）、明确 PyPI `memory-engine-mcp` 尚未发布（404）前以本地 `pip install .` 为主路径；`DOMESTIC_MARKETPLACE.md` 对齐 ModelScope 已核实字段（GitHub 仓库已确认 public、仅本地可用且跳过自动部署检测、图标必填但尺寸/格式未确认、PyPI 发布对仅本地可用可选但 uvx 依赖发布）、Qoder 插件不纳入首批原因与 Qoder/WorkBuddy 技能第二批计划、Trae 技能规范与无公开提交入口；`examples/clients/workbuddy-mcp.json` 增加 `"type": "stdio"`。
+
+### ✅ 修复
+- 修复 wheel 缺少 `schema.sql` 导致安装后无法初始化数据库的问题。
+- 修复 Windows 下 UTF-8 编码相关问题。
+- 依赖范围、CI 与打包配置修复（v2.3.0 统一版本，最新依赖范围见 `pyproject.toml`）。
+- 文档纠偏：工具数 22→24、修正 stdio/HTTP 启动与客户端配置示例、移除或标注未实现的 Heavy 层（Milvus/PostgreSQL/Redis）宣传、修正“数据不出网”等绝对化表述、测试数量改为不随新增测试过期的表述。
+
+### ✅ 变更与说明
+- 默认传输仍为 HTTP（Streamable HTTP，`http://127.0.0.1:8765/mcp`），保持与旧版兼容；stdio 为显式启用。
+- 安装态默认数据目录迁移至系统用户数据目录（可用 `MEMORY_HOME` 覆盖）；源码检出与 Docker 布局保持项目目录不变。
+- 底层数据表为 `memory_tree_chunks`；FAISS 使用 `IndexFlatL2`。
+- `deploy.sh` 的 `VERSION` 与 `scripts/demo_showcase.py` 展示版本统一为 `2.3.0`。
+
+---
+
 ## [v2.2.0] - 2026-05-30（生产就绪版）
 
 ### ✅ 本次修复

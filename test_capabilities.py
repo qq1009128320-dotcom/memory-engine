@@ -1,29 +1,45 @@
 #!/usr/bin/env python3
 """记忆系统四层能力实测"""
+import os
 import sys
+import tempfile
+
 sys.path.insert(0, '.')
 import json as _j
 
+# 使用临时库，避免污染生产数据
+_fd, _tmpdb = tempfile.mkstemp(suffix='.db')
+os.close(_fd)
+os.environ['MEMORY_DB_PATH'] = _tmpdb
+os.environ.setdefault('DEEPSEEK_API_KEY', 'test-key')
+os.environ.setdefault('FAISS_INDEX_PATH', str(os.path.join(tempfile.gettempdir(), 'test_caps.index')))
+
 from memory_server import (
-    memory_tree_ingest,
-    memory_tree_vector_search,
-    memory_tree_search,
-    memory_tree_fetch,
-    memory_tree_summary,
-    memory_search,
-    preference_add,
-    preference_search,
-    preference_list,
-    error_check,
-    error_log,
-    error_list,
-    entity_add,
+    _init_db,
     entity_search,
-    entity_link,
+    error_check,
+    error_list,
     graph_query,
-    memory_stats,
     memory_health,
+    memory_search,
+    memory_stats,
+    memory_tree_fetch,
+    memory_tree_ingest,
+    memory_tree_search,
+    memory_tree_summary,
+    memory_tree_vector_search,
+    preference_list,
+    preference_search,
 )
+
+_init_db()
+
+# Windows GBK 控制台兜底：emoji 输出降级为替换符而非崩溃
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(errors="replace")
+    except Exception:
+        pass
 
 SEP = "=" * 60
 
@@ -96,7 +112,7 @@ for cat, cnt in sorted(cats.items()):
     print(f"    {cat}: {cnt} 条")
 
 # 搜索偏好
-print(f"\n  搜索 '金额':")
+print("\n  搜索 '金额':")
 r = preference_search(query="金额")
 for p in r[:3]:
     print(f"    [{p['category']}] {p['condition']} → {p['rule'][:80]}")
@@ -111,14 +127,14 @@ for e in errs[:5]:
     print(f"    [{e['severity']}] {e['task_type']}: {e['mistake_description'][:70]}")
 
 # 错误检查
-print(f"\n  检查 'data_query' 类型任务:")
+print("\n  检查 'data_query' 类型任务:")
 r = error_check(task_type="data_query")
 if r:
     for e in r[:2]:
         print(f"    ⚠ {e.get('mistake_description', '')[:80]}")
         print(f"    ✅ 正确做法: {e.get('correction', '')[:80]}")
 else:
-    print(f"    无相关错误记录")
+    print("    无相关错误记录")
 
 # ============================================================
 # 8. 知识图谱
@@ -162,9 +178,20 @@ stats = memory_stats()
 for k, v in stats.items():
     print(f"  {k}: {v}")
 
-print(f"\n  Health:")
+print("\n  Health:")
 h = memory_health()
 print(f"    status: {h.get('status', '?')}")
 print(f"    db_ok: {h.get('database', '?')}")
 
 print(f"\n{SEP}\n全部 10 项测试完成\n{SEP}")
+
+# 清理临时库（Windows: 先关连接池再删文件）
+try:
+    from memory_server import _conn_pool
+    _conn_pool.close_all()
+except Exception:
+    pass
+try:
+    os.unlink(_tmpdb)
+except OSError:
+    pass

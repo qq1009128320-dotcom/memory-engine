@@ -1,8 +1,8 @@
 """
-MCP 工具单元测试 — 使用临时 SQLite 数据库。
+MCP 工具单元测试 — 使用临时 SQLite 数据库与临时 FAISS 索引路径。
 
-注意: memory_server 模块导入时有 ChromaDB 初始化等副作用。
-测试通过 MONKEYPATCH 处理这些依赖。
+注意: memory_server 模块导入时会绑定 config 中的 DB_PATH/FAISS_INDEX_PATH
+（SQLite + FAISS）。测试通过临时环境变量与 monkeypatch 隔离这些依赖。
 """
 
 import os
@@ -19,7 +19,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 # 设置测试环境变量（在任何导入之前）
 os.environ.setdefault("DEEPSEEK_API_KEY", "test-key")
 os.environ.setdefault("MEMORY_DB_PATH", "")
-os.environ.setdefault("FAISS_INDEX_PATH", "/tmp/test_faiss.index")
+os.environ.setdefault("FAISS_INDEX_PATH", str(Path(tempfile.gettempdir()) / "test_faiss.index"))
 
 
 @pytest.fixture
@@ -36,27 +36,46 @@ def test_db():
     conn.commit()
     conn.close()
 
-    # 注入环境变量
+    # 注入环境变量（保存原值，结束后恢复，避免测试间串扰）
+    old_db = os.environ.get("MEMORY_DB_PATH")
     os.environ["MEMORY_DB_PATH"] = path
 
     yield path
 
     # 清理
-    os.unlink(path)
+    if old_db is None:
+        os.environ.pop("MEMORY_DB_PATH", None)
+    else:
+        os.environ["MEMORY_DB_PATH"] = old_db
+    # Windows: SQLite 连接池持有文件句柄时删除会报 WinError 32，先关闭连接池
+    try:
+        _ms = sys.modules.get("memory_server")
+        if _ms is not None:
+            _ms._conn_pool.close_all()
+    except Exception:
+        pass
+    for suffix in ("", "-wal", "-shm"):
+        try:
+            os.unlink(path + suffix)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            pass  # Windows: 极端场景下句柄未释放，%TEMP% 系统会自动清理
 
 
 @pytest.fixture
 def server(test_db):
-    """导入 memory_server 模块。"""
+    """导入 memory_server 模块（确保 DB_PATH 绑定到临时库）。"""
     import importlib
-    import config
-    import memory_server as ms  # P2-8: 先导入模块，再 reload
-    importlib.reload(config)
-    # P0-3: 初始化数据库，确保测试间状态隔离
-    from memory_server import _init_db
-    _init_db()
 
+    import config
+    import memory_server as ms
+
+    # 先 reload config 读取新环境变量，再 reload memory_server 重新绑定 DB_PATH
+    importlib.reload(config)
     importlib.reload(ms)
+    # 初始化数据库（schema + 迁移），确保测试间状态隔离
+    ms._init_db()
     return ms
 
 
@@ -65,6 +84,7 @@ class TestMemoryTree:
 
     def test_ingest_creates_chunk(self, server, test_db):
         import sqlite3
+
         from memory_server import memory_tree_ingest
 
         result = memory_tree_ingest(
@@ -95,15 +115,15 @@ class TestMemoryTree:
         assert r2["status"] == "duplicate"
 
     def test_search_finds_chunks(self, server):
-        from memory_server import memory_tree_search, memory_tree_ingest
+        from memory_server import memory_tree_ingest, memory_tree_search
 
         memory_tree_ingest("test:doc:3", "财务制度", "研发支出全部费用化处理", source_type="manual")
-        # keyword search uses SQL LIKE, not ChromaDB
+        # keyword search uses SQLite LIKE (FAISS is used for vector search)
         results = memory_tree_search("研发", max_results=5)
         assert len(results) >= 1, f"SQL搜索应有结果, 实际: {len(results)}"
 
     def test_fetch_returns_content(self, server):
-        from memory_server import memory_tree_ingest, memory_tree_fetch
+        from memory_server import memory_tree_fetch, memory_tree_ingest
 
         r = memory_tree_ingest("test:doc:4", "测试文档", "完整内容123", source_type="manual")
         fetched = memory_tree_fetch(r["id"])
@@ -197,7 +217,7 @@ class TestErrorMemory:
         assert any("结算月" in p["rule"] for p in prefs)
 
     def test_error_list(self, server):
-        from memory_server import error_log, error_list
+        from memory_server import error_list, error_log
 
         error_log("list_test", "omission", "忘了查关联表", "记得查", "minor")
         errors = error_list(task_type="list_test")
@@ -252,9 +272,9 @@ class TestCrossLayer:
 
     def test_memory_search(self, server):
         from memory_server import (
+            memory_search,
             memory_tree_ingest,
             preference_add,
-            memory_search,
         )
 
         memory_tree_ingest("test:cross", "跨层测试文档", "测试综合检索功能", source_type="manual")
@@ -314,6 +334,7 @@ class TestFAISSIntegrity:
     def test_reindex_sets_faiss_id(self, server, test_db):
         """memory_tree_reindex 后所有 chunk 应有 faiss_id >= 0。"""
         import sqlite3
+
         from memory_server import memory_tree_ingest, memory_tree_reindex
 
         # 录入数据
@@ -339,10 +360,10 @@ class TestFAISSIntegrity:
     def test_faiss_id_map_rebuilds_after_restart(self, server, test_db):
         """模拟重启：_get_faiss_index 应从数据库 faiss_id 字段重建 id_map。"""
         from memory_server import (
+            _faiss_id_map,
+            _get_faiss_index,
             memory_tree_ingest,
             memory_tree_reindex,
-            _get_faiss_index,
-            _faiss_id_map,
         )
 
         # 录入并索引
@@ -353,9 +374,15 @@ class TestFAISSIntegrity:
         original_map = dict(_faiss_id_map)
 
         # 模拟重启：强制重载 FAISS index
-        import memory_server as ms
         import importlib
+
+        import memory_server as ms
+        legacy_pool = ms._conn_pool  # Windows: reload 会遗弃旧连接池，先拿到引用稍后关闭
         importlib.reload(ms)
+        try:
+            legacy_pool.close_all()
+        except Exception:
+            pass
         # P0-3: 初始化数据库，确保测试间状态隔离
         from memory_server import _init_db
         _init_db()
@@ -363,7 +390,7 @@ class TestFAISSIntegrity:
         ms._faiss_id_map = {}
         ms._next_faiss_id = 0
 
-        index = _get_faiss_index()
+        _get_faiss_index()
         rebuilt_map = dict(ms._faiss_id_map)
 
         # 验证重建后映射一致

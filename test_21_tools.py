@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""记忆系统 21 工具全覆盖测试（使用临时数据库）"""
-import sys, json as _j, os, tempfile, sqlite3
+"""记忆系统 24 工具回归测试（使用临时数据库；历史文件名保留）"""
+import os
+import sqlite3
+import sys
+import tempfile
 from pathlib import Path
 
 # 设置临时数据库环境（在任何导入之前）
@@ -18,28 +21,52 @@ conn.commit()
 conn.close()
 
 # 重载 config
-import importlib, config
+import importlib
+
+import config
+
 importlib.reload(config)
 
 sys.path.insert(0, '.')
 from memory_server import _init_db
+
+# Windows GBK 控制台兜底：emoji 输出降级为替换符而非崩溃
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(errors="replace")
+    except Exception:
+        pass
+
 _init_db()
 
 from memory_server import (
-    # Memory Tree (7)
-    memory_tree_ingest, memory_tree_search, memory_tree_fetch,
-    memory_tree_score, memory_tree_vector_search,
-    memory_tree_reindex, memory_tree_summary,
-    # Preferences (4)
-    preference_add, preference_search, preference_list, preference_disable,
-    # Error Memory (3)
-    error_check, error_log, error_list,
     # Knowledge Graph (4)
-    entity_add, entity_search, entity_link, graph_query,
-    # Cross-layer (2)
-    memory_search, memory_stats,
+    entity_add,
+    entity_link,
+    entity_search,
+    # Error Memory (3)
+    error_check,
+    error_list,
+    error_log,
+    graph_query,
     # Health (1)
     memory_health,
+    # Cross-layer (2)
+    memory_search,
+    memory_stats,
+    memory_tree_fetch,
+    # Memory Tree (7)
+    memory_tree_ingest,
+    memory_tree_reindex,
+    memory_tree_score,
+    memory_tree_search,
+    memory_tree_summary,
+    memory_tree_vector_search,
+    # Preferences (4)
+    preference_add,
+    preference_disable,
+    preference_list,
+    preference_search,
 )
 
 PASS, FAIL, SKIP = 0, 0, 0
@@ -249,8 +276,19 @@ print(f"结果: {PASS} 通过, {FAIL} 失败, {SKIP} 跳过")
 print(f"{'='*50}")
 
 # 清理
-import os, shutil
-os.unlink(tmpdb)
+# Windows: 先关闭连接池再删文件，否则 WinError 32
+try:
+    from memory_server import _conn_pool
+    _conn_pool.close_all()
+except Exception:
+    pass
+try:
+    os.unlink(tmpdb)
+except OSError:
+    pass
 faiss_tmp = Path(tmpdb).parent / 'test_21.index'
 if faiss_tmp.exists():
-    os.unlink(faiss_tmp)
+    try:
+        os.unlink(faiss_tmp)
+    except OSError:
+        pass

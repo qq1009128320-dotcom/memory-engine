@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """自动运行演示脚本（按回车推进步骤，每步等待充足时间）"""
-import subprocess, time, sys, threading
+import subprocess
+import sys
+import time
 
 p = subprocess.Popen(
     ['python3', '-u', 'scripts/demo_showcase.py'],

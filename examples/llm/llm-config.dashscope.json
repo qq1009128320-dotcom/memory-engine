@@ -1,0 +1,9 @@
+{
+  "provider": "dashscope",
+  "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "model": "qwen-plus",
+  "timeout": 30,
+  "max_tokens": 2048,
+  "max_retries": 3,
+  "retry_delay": 1.0
+}

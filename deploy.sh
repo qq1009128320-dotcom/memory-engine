@@ -4,11 +4,13 @@
 set -euo pipefail
 
 # P3-5: 版本常量（单一来源）
-VERSION="2.2.0"  # P3-5: 与 pyproject.toml 和 SKILL.md 统一
+VERSION="2.3.0"  # P3-5: 与 pyproject.toml 和 SKILL.md 统一
 
 # P3-2: 备份目录（用于回滚）
 BACKUP_DIR="/tmp/memory-engine-backup-$(date +%Y%m%d_%H%M%S)"
 BACKUP_FILES="memory.db faiss.index faiss_id_map.json .env .metrics.json .memory_server.pid"
+# 数据库路径（与 config.py 优先级一致: ENTERPRISE_MEMORY_DB > MEMORY_DB_PATH > memory.db）
+DB_PATH="${ENTERPRISE_MEMORY_DB:-${MEMORY_DB_PATH:-memory.db}}"
 
 echo "========================================"
 echo "  记忆引擎 ${VERSION} 一键部署"
@@ -18,13 +20,31 @@ echo ""
 
 # P3-⑩ 修复: 部署失败回滚机制，更精确的错误处理
 cleanup_on_error() {
+    trap - ERR
     echo ""
     echo "❌ 部署失败！"
     if [ -d "$BACKUP_DIR" ] && [ "$(ls -A "$BACKUP_DIR" 2>/dev/null)" ]; then
         echo "🔄 尝试回滚到备份..."
-        # 只复制非空文件，避免覆盖现有文件
+        db_base="$(basename "$DB_PATH")"
+        # 数据库按备份时记录的原始路径恢复（含 -wal/-shm），避免子目录路径被平铺到 ./
+        if [ -f "$BACKUP_DIR/.db_path" ]; then
+            saved_db="$(cat "$BACKUP_DIR/.db_path")"
+            saved_dir="$(dirname "$saved_db")"
+            [ "$saved_dir" != "." ] && mkdir -p "$saved_dir" 2>/dev/null || true
+            # m5: 恢复前清理目标位置陈旧的 WAL/SHM/journal，避免部署期新数据通过 WAL 回灌旧库
+            rm -f "${saved_db}-wal" "${saved_db}-shm" "${saved_db}-journal" 2>/dev/null || true
+            for suffix in "" "-wal" "-shm"; do
+                src="$BACKUP_DIR/$(basename "$saved_db")${suffix}"
+                [ -f "$src" ] && cp "$src" "${saved_db}${suffix}" 2>/dev/null || true
+            done
+        fi
+        # 只复制非空文件，避免覆盖现有文件（已在原路径恢复的数据库文件跳过）
         for f in "$BACKUP_DIR"/*; do
-            [ -e "$f" ] && cp -r "$f" ./ 2>/dev/null || true
+            [ -e "$f" ] || continue
+            case "$(basename "$f")" in
+                "$db_base"|"${db_base}-wal"|"${db_base}-shm") continue ;;
+            esac
+            cp -r "$f" ./ 2>/dev/null || true
         done
         echo "✅ 回滚完成（可能需要手动检查）"
     else
@@ -32,22 +52,39 @@ cleanup_on_error() {
     fi
     exit 1
 }
-# 只在关键步骤后设置 trap，避免误触发
-set -e
-
 # P3-2: 备份当前版本（如果存在）
-if [ -d "venv" ] || [ -f "memory.db" ]; then
+if [ -d "venv" ] || [ -f "$DB_PATH" ]; then
     echo "[0/6] 备份当前版本..."
     mkdir -p "$BACKUP_DIR"
     [ -d "venv" ] && cp -r venv "$BACKUP_DIR/" || true
-    [ -f "memory.db" ] && cp memory.db "$BACKUP_DIR/" || true
-    [ -f "faiss.index" ] && cp faiss.index "$BACKUP_DIR/" || true
-    # P3-2: 备份更多关键文件
+    # 热库备份：先 WAL checkpoint(TRUNCATE) 合并已提交数据，同时复制 -wal/-shm 防止并发写入丢提交
+    if [ -f "$DB_PATH" ]; then
+        python3 -c "
+import sqlite3, sys
+conn = sqlite3.connect(sys.argv[1], timeout=10)
+try:
+    conn.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+finally:
+    conn.close()
+" "$DB_PATH" 2>/dev/null || echo "⚠️ WAL checkpoint 跳过（python3 不可用或数据库繁忙），已保留 -wal/-shm 副本"
+        cp "$DB_PATH" "$BACKUP_DIR/"
+        for suffix in -wal -shm; do
+            [ -f "${DB_PATH}${suffix}" ] && cp "${DB_PATH}${suffix}" "$BACKUP_DIR/" || true
+        done
+        # 记录数据库原始路径，供失败回滚时恢复到原路径
+        printf '%s' "$DB_PATH" > "$BACKUP_DIR/.db_path"
+    fi
+    # P3-2: 备份更多关键文件（数据库及其 -wal/-shm 已单独处理，避免重复复制）
     for f in $BACKUP_FILES; do
-        [ -f "$f" ] && cp "$f" "$BACKUP_DIR/" || true
+        if [ "$f" != "memory.db" ]; then
+            [ -f "$f" ] && cp "$f" "$BACKUP_DIR/" || true
+        fi
     done
     echo "✅ 备份完成: $BACKUP_DIR"
 fi
+
+# 备份完成后注册 ERR trap：set -e/pipefail 下任一关键步骤失败都会触发回滚
+trap cleanup_on_error ERR
 
 # 1. 检查 Python 版本
 echo "[1/6] 检查 Python 环境..."
@@ -85,7 +122,14 @@ import os
 os.environ.setdefault('DEEPSEEK_API_KEY', 'deploy-check')
 from memory_server import _init_db
 _init_db()
-" || python3 -c "from db_migrations import run_migrations; run_migrations()"
+" || python3 -c "
+import os
+os.environ.setdefault('DEEPSEEK_API_KEY', 'deploy-check')
+from config import DB_PATH as CONFIG_DB_PATH
+from db_migrations import run_migrations
+applied = run_migrations(CONFIG_DB_PATH)
+print('已应用迁移:', applied or '无')
+"
 echo "✅ 数据库检查完成"
 
 # 5. 重建 FAISS 索引（如果存在旧数据）
@@ -122,6 +166,9 @@ print(f'✅ 偏好记忆: {stats[\"preferences\"]} 条')
 print(f'✅ 知识图谱: {stats[\"entities\"]} 实体, {stats[\"relationships\"]} 关系')
 "
 
+# 核心部署验证通过，解除失败回滚 trap
+trap - ERR
+
 echo ""
 echo "========================================"
 echo "  🎉 部署完成！"
@@ -134,4 +181,8 @@ echo ""
 echo "或作为 systemd 服务:"
 echo "  sudo cp memory-engine.service /etc/systemd/system/"
 echo "  sudo systemctl enable --now memory-engine.service"
+echo ""
+# 仅打印提示，不自动执行；重启需 systemd 环境且 memory-engine.service 已安装
+echo "若 systemd 服务已安装，部署完成后请重启以加载新版本（需要 systemd 环境）:"
+echo "  sudo systemctl restart memory-engine"
 echo ""

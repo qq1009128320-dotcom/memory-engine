@@ -8,7 +8,7 @@ canonical_url: https://github.com/qq1009128320-dotcom/memory-engine
 
 # Building a 4-Layer Memory Engine for AI Agents: Beyond Simple RAG
 
-**TL;DR:** We built an open-source memory engine for AI agents with 4 specialized layers — Memory Tree (vector search), Preferences (learned rules), Error Memory (never repeat mistakes), and Knowledge Graph (entity relationships). It runs on SQLite + FAISS, exposes 22 MCP tools, and requires zero external databases. [GitHub](https://github.com/qq1009128320-dotcom/memory-engine)
+**TL;DR:** We built an open-source memory engine for AI agents with 4 specialized layers — Memory Tree (vector search), Preferences (learned rules), Error Memory (never repeat mistakes), and Knowledge Graph (entity relationships). It runs on SQLite + FAISS, exposes 24 MCP tools over stdio and Streamable HTTP, and requires zero external databases. [GitHub](https://github.com/qq1009128320-dotcom/memory-engine)
 
 ---
 
@@ -79,17 +79,19 @@ Entity-relationship management for enterprise context: departments, clients, pol
 | Vector search speed | **~3ms** | ~10ms | ~50ms (network) |
 | Deployment complexity | **git clone + pip install** | pip install + configure | sign up + API keys |
 
-## Results: 22 MCP Tools, 84 Tests Passing
+## Results: 24 MCP Tools, Full Test Suite (160+ Cases)
 
-The engine exposes 22 tools via the Model Context Protocol (MCP), making it compatible with any MCP-compatible agent — Hermes, Claude Code, Codex CLI, or custom builds.
+The engine exposes **24 tools** via the Model Context Protocol (MCP), making it compatible with any MCP-compatible agent — Hermes, Claude Desktop/Code, Cursor, Codex CLI, or custom builds. HTTP (Streamable HTTP) remains the default transport and stdio is available explicitly via `memory-engine --transport stdio`.
 
 ```
-Memory Tree (L1):       ingest, vector_search, search, fetch, score, delete, reindex, summary
+Memory Tree (L1):       ingest, vector_search, search, fetch, score, delete, reindex, reindex_status, summary
 Preferences (L2):       add, search, list, disable
 Error Memory (L3):      check, log, list, delete
 Knowledge Graph (L4):   entity_add, entity_search, entity_link, graph_query
 Cross-layer:            memory_search, memory_stats, memory_health
 ```
+
+The full pytest suite (160+ cases) covers validators, configuration, server behavior, and integration paths (see `CONTRIBUTING.md` for local test commands; some tests expect a cached embedding model or a running server, so CI runs the unit-test subset that does not require them).
 
 ## Production Hardening
 
@@ -102,24 +104,47 @@ Cross-layer:            memory_search, memory_stats, memory_health
 - Docker multi-stage build (non-root user)
 - 30-point comprehensive audit built-in
 
-## Getting Started (30 seconds)
+## Getting Started
+
+Requires Python 3.10+.
+
+> **PyPI status:** `memory-engine-mcp` is **not yet published on PyPI** (currently 404 as of 2026-12-15). Before publication, install locally with `pip install .` from a source checkout and use the installed `memory-engine` command; the PyPI and `uvx` commands below are available only after publication. The PyPI name `memory-engine` is an unrelated third-party package — do not run `pip install memory-engine`.
 
 ```bash
-git clone https://github.com/qq1009128320-dotcom/memory-engine.git
-cd memory-engine
-pip install -r requirements.txt
-python3 -c "from memory_server import _init_db; _init_db()"
-python3 memory_server.py
+# Before PyPI publication (currently 404): from the repository root
+pip install .
+
+# After PyPI publication only:
+# pip install memory-engine-mcp
+
+# After PyPI publication only: run without installing via uvx (stdio for MCP clients)
+# uvx --from memory-engine-mcp memory-engine --transport stdio
 ```
 
-Connect from any MCP-compatible agent:
+Start the server (HTTP is the default at `http://127.0.0.1:8765/mcp`):
 
-```yaml
-mcp_servers:
-  enterprise-memory:
-    command: /path/to/venv/bin/python3
-    args: ["/path/to/memory_server.py"]
+```bash
+memory-engine
+# or from a source checkout:
+python memory_server.py
 ```
+
+For local MCP clients, start stdio mode explicitly (`memory-engine --transport stdio` or `MCP_TRANSPORT=stdio`) and add a generic client config:
+
+```json
+{
+  "mcpServers": {
+    "memory-engine": {
+      "command": "memory-engine",
+      "args": ["--transport", "stdio"]
+    }
+  }
+}
+```
+
+Or connect to the default HTTP server with `{"mcpServers": {"memory-engine": {"url": "http://127.0.0.1:8765/mcp"}}}` (add `Authorization: Bearer <token>` if `MCP_AUTH_TOKEN` is set).
+
+Data is stored locally in SQLite/FAISS (no accounts, no telemetry). The MCP server does not call external LLM APIs; the one exception is the first-time embedding model download from Hugging Face (~90 MB), which can be disabled with `EMBEDDING_LOCAL_ONLY=1` after pre-downloading the model. Optional scripts in the repo that call the configured LLM provider (DeepSeek by default) or Feishu/Lark run only when invoked manually — see [PRIVACY.md](../../PRIVACY.md).
 
 ## Is It Production Ready?
 
@@ -127,9 +152,9 @@ Yes. We run it in production. The audit system checks 30 different health metric
 
 ## What's Next?
 
-- **v2.3:** English docs complete, GitHub Pages site, benchmark suite
-- **v2.4:** Multi-agent memory coordination (ShadowClone-X)
-- **v3.0:** Milvus production deploy, horizontal scaling, enterprise SSO
+- **v2.3 (current):** stdio transport + `memory-engine` CLI, 24 annotated tools, packaging and data-directory support (`MEMORY_HOME`), privacy policy and marketplace documentation
+- **v2.4:** Multi-agent memory coordination (planned)
+- **v3.0:** Roadmap only — Milvus/PostgreSQL/Redis heavy deployment, horizontal scaling, enterprise SSO (not included in the current codebase)
 
 ## Try It
 

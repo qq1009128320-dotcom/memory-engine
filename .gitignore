@@ -1,5 +1,8 @@
 # Python
 __pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 
 # Embedding models (auto-downloaded on first run, keep only in .cache)
 models/
@@ -10,6 +13,17 @@ auto_fetch.log
 
 # Build / deploy artifacts
 _deploy_temp/
+build/
+dist/
+*.whl
+*.tar.gz
+*.egg/
+
+# Coverage
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 
 # Runtime test scripts (not for distribution)
 __perf_test.py
@@ -21,9 +35,6 @@ backups/
 .venv/
 venv/
 *.egg-info/
-
-# ChromaDB（旧版）
-chromadb/
 
 # FAISS 向量索引
 faiss.index
@@ -47,6 +58,7 @@ Thumbs.db
 
 # Environment
 .env
+llm-config.json
 
 # Database (runtime data, not source)
 memory.db
@@ -59,3 +71,6 @@ memory.db
 backup_*/
 audit_report*.json
 audit_report_*.md
+
+# 本地验证脚本（e2e/deep/perf），非发布资产
+.testenv/

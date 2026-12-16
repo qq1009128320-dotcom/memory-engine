@@ -13,14 +13,16 @@ PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 os.environ.setdefault("DEEPSEEK_API_KEY", "test-key")
 os.environ.setdefault("MEMORY_DB_PATH", "")
-os.environ.setdefault("FAISS_INDEX_PATH", "/tmp/test_faiss.index")
+os.environ.setdefault(
+    "FAISS_INDEX_PATH", str(Path(tempfile.gettempdir()) / "test_faiss.index")
+)
 
 
 @pytest.fixture
 def engine(monkeypatch, tmp_path):
     """完整的记忆引擎环境（FAISS）。"""
-    import sqlite3
     import importlib
+    import sqlite3
 
     db_path = tmp_path / "int_test.db"
     os.environ["MEMORY_DB_PATH"] = str(db_path)
@@ -36,7 +38,13 @@ def engine(monkeypatch, tmp_path):
     importlib.reload(config)
 
     import memory_server
+    legacy_pool = getattr(memory_server, "_conn_pool", None)  # reload 会遗弃旧池，需手动关闭
     importlib.reload(memory_server)
+    try:
+        if legacy_pool is not None:
+            legacy_pool.close_all()
+    except Exception:
+        pass
     yield memory_server
 
 
@@ -46,19 +54,19 @@ class TestFullMemoryFlow:
     def test_ingest_search_extract(self, engine):
         """端到端：录入 → 搜索 → 提取事实。"""
         from memory_server import (
+            entity_add,
+            error_log,
+            memory_search,
             memory_tree_ingest,
             memory_tree_search,
             preference_add,
-            error_log,
-            entity_add,
-            memory_search,
         )
 
         # 1. 录入企业数据
         memory_tree_ingest("test:flow", "财务政策", "研发支出全部费用化。周期上月25日至本月25日。", source_type="manual")
         memory_tree_ingest("test:flow", "差旅制度", "一线城市800元/天。交通实报实销。", source_type="manual")
 
-        # 2. 搜索（mock ChromaDB 可能返回空，用 SQL 回退验证）
+        # 2. 搜索（SQLite 关键词检索，向量检索使用 FAISS）
         results = memory_tree_search("研发支出")
         assert len(results) >= 1, f"整合搜索应有结果, 实际: {len(results)}"
 
@@ -104,7 +112,13 @@ class TestFullMemoryFlow:
     def test_preference_lifecycle(self, engine):
         """偏好生命周期：添加 → 搜索 → 禁用 → 确认已禁用。"""
         import uuid
-        from memory_server import preference_add, preference_search, preference_list, preference_disable
+
+        from memory_server import (
+            preference_add,
+            preference_disable,
+            preference_list,
+            preference_search,
+        )
 
         tag = str(uuid.uuid4())[:8]
         r = preference_add(category="format", condition=f"test_{tag}", rule=f"规则_{tag}")
@@ -122,7 +136,7 @@ class TestFullMemoryFlow:
 
     def test_memory_stats_reflects_changes(self, engine):
         """stats 应反映数据变化。"""
-        from memory_server import memory_tree_ingest, preference_add, memory_stats
+        from memory_server import memory_stats, memory_tree_ingest, preference_add
 
         s1 = memory_stats()
         memory_tree_ingest("test:stats", "新文档", "内容", source_type="manual")

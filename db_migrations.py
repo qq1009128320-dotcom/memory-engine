@@ -10,23 +10,30 @@
     from db_migrations import run_migrations
     run_migrations()
 """
+import logging
 import sqlite3
 from pathlib import Path
-from typing import Callable
+
+# Windows GBK 控制台下 emoji print 会抛 UnicodeEncodeError 导致迁移失败，统一走 logging
+logger = logging.getLogger("memory_engine.migrations")
 
 # P2-⑧ 修复: 迁移函数使用命名函数而非 lambda，便于调试和堆栈跟踪
 
 
 def _migrate_001_add_vector_column(conn: sqlite3.Connection) -> None:
-    """添加 vector BLOB 列到 memory_tree_chunks。"""
-    conn.execute("ALTER TABLE memory_tree_chunks ADD COLUMN vector BLOB")
+    """添加 vector BLOB 列到 memory_tree_chunks（幂等：新库已包含该列）。"""
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(memory_tree_chunks)").fetchall()]
+    if "vector" not in columns:
+        conn.execute("ALTER TABLE memory_tree_chunks ADD COLUMN vector BLOB")
 
 
 def _migrate_002_add_faiss_id_column(conn: sqlite3.Connection) -> None:
-    """添加 faiss_id INTEGER 列到 memory_tree_chunks。"""
-    conn.execute(
-        "ALTER TABLE memory_tree_chunks ADD COLUMN faiss_id INTEGER DEFAULT -1"
-    )
+    """添加 faiss_id INTEGER 列到 memory_tree_chunks（幂等）。"""
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(memory_tree_chunks)").fetchall()]
+    if "faiss_id" not in columns:
+        conn.execute(
+            "ALTER TABLE memory_tree_chunks ADD COLUMN faiss_id INTEGER DEFAULT -1"
+        )
 
 
 def _migrate_003_create_faiss_id_index(conn: sqlite3.Connection) -> None:
@@ -36,33 +43,23 @@ def _migrate_003_create_faiss_id_index(conn: sqlite3.Connection) -> None:
     )
 
 
-# 迁移版本列表：(version_id, description, callback)
-# 每个迁移只应用一次，按版本顺序执行
-MIGRATIONS = [
-    # v2.1.0: 添加 vector 列到 memory_tree_chunks
-    ("001_add_vector_column", "Add vector BLOB column to memory_tree_chunks", _migrate_001_add_vector_column),
-    # v2.1.0: 添加 faiss_id 列到 memory_tree_chunks
-    ("002_add_faiss_id_column", "Add faiss_id INTEGER column to memory_tree_chunks", _migrate_002_add_faiss_id_column),
-    # v2.1.0: 创建 faiss_id 索引
-    ("003_create_faiss_id_index", "Create index on memory_tree_chunks(faiss_id)", _migrate_003_create_faiss_id_index),
-    # v2.1.1: 添加级联删除到 relationships 表
-    ("004_add_cascade_delete", "Add ON DELETE CASCADE to relationships (rebuild table)", _migrate_004_add_cascade_delete),
-    # v2.2.0: 添加 is_indexed 列到 memory_tree_chunks
-    ("005_add_is_indexed_column", "Add is_indexed column for FAISS sync tracking", _migrate_005_add_is_indexed_column),
-    # v2.2.0: 为所有表的 created_at/updated_at 添加索引
-    ("006_add_timestamp_indexes", "Add indexes on created_at/updated_at for all tables", _migrate_006_add_timestamp_indexes),
-]
+# 迁移版本列表定义在文件末尾（所有迁移函数之后），避免模块导入时 NameError。
 
 
-def run_migrations(db_path: Path) -> list[str]:
+def run_migrations(db_path: Path | str | None = None) -> list[str]:
     """运行所有未应用的迁移。
 
     Args:
-        db_path: SQLite 数据库路径
+        db_path: SQLite 数据库路径（默认使用 config.DB_PATH）
 
     Returns:
         已应用的迁移版本列表
     """
+    if db_path is None:
+        from config import DB_PATH as _default_db_path
+        db_path = _default_db_path
+    db_path = Path(db_path)
+
     applied = _get_applied_migrations(db_path)
     applied_versions = {m[0] for m in applied}
 
@@ -83,14 +80,14 @@ def run_migrations(db_path: Path) -> list[str]:
                 )
                 conn.commit()
                 applied_this_run.append(version_id)
-                print(f"✅ Applied migration: {version_id} - {description}")
+                logger.info("Applied migration: %s - %s", version_id, description)
             except Exception:
                 conn.rollback()
                 raise
             finally:
                 conn.close()
         except Exception as e:
-            print(f"❌ Failed migration {version_id}: {e}")
+            logger.error("Failed migration %s: %s", version_id, e)
             raise
 
     return applied_this_run
@@ -105,6 +102,7 @@ def _get_applied_migrations(db_path: Path) -> list[tuple[str, str]]:
             "CREATE TABLE IF NOT EXISTS schema_migrations "
             "(version TEXT PRIMARY KEY, applied_at TEXT)"
         )
+        conn.commit()  # 不提交则 close 时表会回滚，导致每次运行都重建
         rows = conn.execute(
             "SELECT version, applied_at FROM schema_migrations ORDER BY version"
         ).fetchall()
@@ -210,7 +208,7 @@ def _migrate_006_add_timestamp_indexes(conn: sqlite3.Connection) -> None:
 def check_schema_integrity(db_path: Path) -> dict[str, str | list[str]]:
     """P2-1: 添加完整返回类型注解。"""
     """检查数据库 schema 完整性。
-    
+
     Returns:
         {
             "status": "ok" | "error",
@@ -222,28 +220,28 @@ def check_schema_integrity(db_path: Path) -> dict[str, str | list[str]]:
     try:
         # PRAGMA integrity_check
         integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
-        
+
         # 检查 memory_tree_chunks 表结构
         chunks_columns = conn.execute(
             "PRAGMA table_info(memory_tree_chunks)"
         ).fetchall()
         chunks_column_names = {c[1] for c in chunks_columns}
-        
+
         required_columns = {
             "id", "source", "source_type", "title", "content", "content_hash",
             "faiss_id", "vector", "score", "created_at"
         }
         missing_columns = required_columns - chunks_column_names
-        
+
         # 检查索引
         indexes = conn.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='memory_tree_chunks'"
         ).fetchall()
         index_names = {i[0] for i in indexes}
-        
+
         required_indexes = {"idx_mt_faissid"}
         missing_indexes = required_indexes - index_names
-        
+
         return {
             "status": "ok" if not missing_columns and not missing_indexes else "error",
             "integrity": integrity,
@@ -252,3 +250,24 @@ def check_schema_integrity(db_path: Path) -> dict[str, str | list[str]]:
         }
     finally:
         conn.close()
+
+
+# ---------------------------------------------------------------------------
+# 迁移版本列表：(version_id, description, callback)
+# 必须定义在所有迁移函数之后，否则模块导入时函数名未绑定会抛 NameError。
+# 每个迁移只应用一次，按版本顺序执行。
+# ---------------------------------------------------------------------------
+MIGRATIONS = [
+    # v2.1.0: 添加 vector 列到 memory_tree_chunks
+    ("001_add_vector_column", "Add vector BLOB column to memory_tree_chunks", _migrate_001_add_vector_column),
+    # v2.1.0: 添加 faiss_id 列到 memory_tree_chunks
+    ("002_add_faiss_id_column", "Add faiss_id INTEGER column to memory_tree_chunks", _migrate_002_add_faiss_id_column),
+    # v2.1.0: 创建 faiss_id 索引
+    ("003_create_faiss_id_index", "Create index on memory_tree_chunks(faiss_id)", _migrate_003_create_faiss_id_index),
+    # v2.1.1: 添加级联删除到 relationships 表
+    ("004_add_cascade_delete", "Add ON DELETE CASCADE to relationships (rebuild table)", _migrate_004_add_cascade_delete),
+    # v2.2.0: 添加 is_indexed 列到 memory_tree_chunks
+    ("005_add_is_indexed_column", "Add is_indexed column for FAISS sync tracking", _migrate_005_add_is_indexed_column),
+    # v2.2.0: 为所有表的 created_at/updated_at 添加索引
+    ("006_add_timestamp_indexes", "Add indexes on created_at/updated_at for all tables", _migrate_006_add_timestamp_indexes),
+]

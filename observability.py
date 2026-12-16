@@ -1,17 +1,15 @@
 """
-可观测性 + 性能工具 — trace_id、指标、LLM 重试
+可观测性 + 性能工具 — trace_id、性能指标、健康检查。
 
-v2.2.0: 指标持久化到 SQLite，支持重启后恢复。
+指标持久化到 config.METRICS_PATH（默认数据目录下的 .metrics.json），支持重启后恢复。
 """
 
 import json
+import threading
 import time
 import uuid
-import threading
-import functools
-from typing import Any, Callable
 from datetime import datetime, timezone
-
+from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Trace ID
@@ -37,7 +35,7 @@ def new_trace() -> str:
 # ---------------------------------------------------------------------------
 class Metrics:
     """进程内性能指标计数器，定期持久化到 .metrics.json。
-    
+
     追踪: 请求数、错误数、平均延迟、LLM 调用次数、LLM 错误次数。
     线程安全: 所有操作通过 _lock 保护。
     持久化: 启动时从磁盘恢复，定期后台线程写入。
@@ -83,8 +81,9 @@ class Metrics:
     def persist(self):
         """持久化当前指标到磁盘（由后台线程定期调用）。"""
         try:
-            from config import ROOT
-            path = ROOT / ".metrics.json"
+            from config import METRICS_PATH
+            path = Path(METRICS_PATH)
+            path.parent.mkdir(parents=True, exist_ok=True)
             # P2-4: 使用文件锁避免并发写入损坏
             # BUG-5: fcntl 跨平台兼容（Windows 回退）
             try:
@@ -92,8 +91,8 @@ class Metrics:
                 has_fcntl = True
             except ImportError:
                 has_fcntl = False
-            
-            with open(path, "w") as f:
+
+            with open(path, "w", encoding="utf-8") as f:
                 if has_fcntl:
                     fcntl.flock(f.fileno(), fcntl.LOCK_EX)
                 f.write(json.dumps(self.snapshot()))
@@ -109,8 +108,8 @@ class Metrics:
         P2-④ 修复: 处理空文件、损坏 JSON 等边缘情况。
         """
         try:
-            from config import ROOT
-            path = ROOT / ".metrics.json"
+            from config import METRICS_PATH
+            path = Path(METRICS_PATH)
             if path.exists():
                 # P2-4: 读取时使用共享锁，避免与写入冲突
                 # BUG-5: fcntl 跨平台兼容（Windows 回退）
@@ -120,7 +119,7 @@ class Metrics:
                 except ImportError:
                     has_fcntl = False
 
-                with open(path, "r") as f:
+                with open(path, encoding="utf-8") as f:
                     if has_fcntl:
                         fcntl.flock(f.fileno(), fcntl.LOCK_SH)
                     raw = f.read().strip()
@@ -180,59 +179,12 @@ def start_metrics_persist_thread(interval: int = 300):
 
 
 # ---------------------------------------------------------------------------
-# LLM 重试装饰器
-# ---------------------------------------------------------------------------
-def with_retry(max_retries: int = 3, base_delay: float = 1.0):
-    """LLM 调用自动重试，指数退避。"""
-    def decorator(func: Callable) -> Callable:
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            last_exc = None
-            for attempt in range(max_retries):
-                try:
-                    metrics.record_llm_call()
-                    return func(*args, **kwargs)
-                except Exception as e:
-                    last_exc = e
-                    metrics.record_llm_error()
-                    if attempt < max_retries - 1:
-                        delay = base_delay * (2**attempt)
-                        import logging
-                        logging.getLogger("memory_engine").warning(
-                            "LLM call failed (attempt %d/%d), retrying in %.1fs: %s",
-                            attempt + 1, max_retries, delay, e,
-                        )
-                        time.sleep(delay)
-            raise last_exc
-        return wrapper
-    return decorator
-
-
-# ---------------------------------------------------------------------------
-# 工具调用计时装饰器
-# ---------------------------------------------------------------------------
-def track_mcp_tool(func: Callable) -> Callable:
-    """记录 MCP 工具调用的延迟和错误。"""
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs):
-        new_trace()
-        t0 = time.monotonic()
-        try:
-            result = func(*args, **kwargs)
-            metrics.record_request((time.monotonic() - t0) * 1000)
-            return result
-        except Exception:
-            metrics.record_error()
-            raise
-    return wrapper
-
-
-# ---------------------------------------------------------------------------
 # 健康检查
 # ---------------------------------------------------------------------------
 def health_check() -> dict:
     """返回服务健康状态。"""
     import sqlite3
+
     from config import DB_PATH
 
     status = {

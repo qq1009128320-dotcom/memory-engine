@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Memory Engine icon">
+  <title>Memory Engine</title>
+  <defs>
+    <linearGradient id="bg" x1="64" y1="40" x2="448" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#081422"/>
+      <stop offset="0.52" stop-color="#0E2A3F"/>
+      <stop offset="1" stop-color="#0A3B3A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.58">
+      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.34"/>
+      <stop offset="0.55" stop-color="#2DD4BF" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="stack" x1="140" y1="0" x2="372" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#FBBF24"/>
+    </linearGradient>
+    <linearGradient id="link" x1="160" y1="120" x2="352" y2="304" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="1" stop-color="#2DD4BF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded square background -->
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#glow)"/>
+
+  <!-- Subtle orbit ring -->
+  <circle cx="256" cy="216" r="118" fill="none" stroke="#5EEAD4" stroke-width="2" opacity="0.16"/>
+
+  <!-- Neural memory network: hexagon ring + spokes -->
+  <g fill="none" stroke="url(#link)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 116 L340 164 L340 268 L256 316 L172 268 L172 164 Z" opacity="0.55"/>
+    <path d="M256 116 L256 216 M340 164 L256 216 M340 268 L256 216 M256 316 L256 216 M172 268 L256 216 M172 164 L256 216"/>
+  </g>
+
+  <!-- Outer nodes -->
+  <g fill="#5EEAD4" stroke="#081422" stroke-width="4">
+    <circle cx="256" cy="116" r="14"/>
+    <circle cx="340" cy="164" r="14"/>
+    <circle cx="340" cy="268" r="14"/>
+    <circle cx="256" cy="316" r="14"/>
+    <circle cx="172" cy="268" r="14"/>
+    <circle cx="172" cy="164" r="14"/>
+  </g>
+
+  <!-- Center node (amber accent) -->
+  <circle cx="256" cy="216" r="34" fill="#FBBF24"/>
+  <circle cx="256" cy="216" r="20" fill="#081422"/>
+  <circle cx="256" cy="216" r="8" fill="#FDE68A"/>
+
+  <!-- Four memory layers (stacked bars) -->
+  <g fill="url(#stack)">
+    <rect x="148" y="374" width="216" height="18" rx="9"/>
+    <rect x="170" y="402" width="172" height="18" rx="9" opacity="0.82"/>
+    <rect x="192" y="430" width="128" height="18" rx="9" opacity="0.64"/>
+    <rect x="214" y="458" width="84" height="18" rx="9" opacity="0.46"/>
+  </g>
+</svg>

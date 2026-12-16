@@ -7,18 +7,24 @@
   python3 summary_tree.py --rebuild    # 重建所有摘要
 """
 
-import json
 import logging
 import sqlite3
 import sys
 import uuid
 from pathlib import Path
-from datetime import datetime, timezone
 
 ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT))
-from config import DB_PATH, LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_TIMEOUT
-from utils import now as _now, sha256
+from config import DB_PATH
+from utils import now as _now
+from utils import sha256
+
+# Windows GBK 控制台兜底：emoji 输出降级为替换符而非崩溃
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(errors="replace")
+    except Exception:
+        pass
 
 # 使用 memory_engine 命名空间的 logger，自动启用脱敏过滤器
 logger = logging.getLogger("memory_engine.summary_tree")
@@ -147,7 +153,6 @@ def build_summary_tree(rebuild: bool = False) -> dict:
         print(f"📊 {len(chunks)} 个块 → {len(groups)} 个分组")
 
         l1_summaries = []
-        l1_total = len(groups)
 
         # 生成 L1 摘要
         for group_key, group_chunks in groups.items():
@@ -179,10 +184,10 @@ def build_summary_tree(rebuild: bool = False) -> dict:
                     (group_parent_id, l1_summary, c["id"]),
                 )
 
-            print(f"     ✅ L1 摘要生成完毕")
+            print("     ✅ L1 摘要生成完毕")
 
         # 生成 L0 全局摘要
-        print(f"  🌐 生成 L0 全局摘要...")
+        print("  🌐 生成 L0 全局摘要...")
         all_l1_text = "\n---\n".join(
             f"分组[{s['group']}]({s['count']}块): {s['summary']}" for s in l1_summaries
         )
@@ -232,7 +237,7 @@ if __name__ == "__main__":
     rebuild = "--rebuild" in sys.argv
     result = build_summary_tree(rebuild=rebuild)
     if result["status"] == "ok":
-        print(f"\n✅ 摘要树构建完成")
+        print("\n✅ 摘要树构建完成")
         print(f"   L0 全局: {result['l0_summary'][:100]}...")
         print(f"   L1 分组: {result['l1_groups']} 个")
         print(f"   覆盖块: {result['total_chunks']} 个")

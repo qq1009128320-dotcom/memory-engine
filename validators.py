@@ -70,24 +70,24 @@ def validate_int_range(value: int, name: str, min_val: int = 1, max_val: int = 1
 
 def validate_scope(value: str) -> str:
     """验证 scope 参数格式（P3-1: 完整文档注释）。
-    
+
     支持的格式：
     - personal: 个人级别（默认）
     - team: 团队级别
     - team:<name>: 特定团队（如 team:finance）
     - organization: 组织级别
-    
+
     示例：
         validate_scope("personal")  # → "personal"
         validate_scope("team:finance")  # → "team:finance"
         validate_scope("invalid")  # → ValidationError
-    
+
     Args:
         value: scope 字符串值
-        
+
     Returns:
         验证后的 scope 字符串
-        
+
     Raises:
         ValidationError: 格式无效时抛出
     """

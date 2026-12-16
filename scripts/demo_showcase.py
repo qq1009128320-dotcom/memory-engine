@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """记忆引擎 — 演示脚本（录屏用，输出大号中文）"""
-import os, json, time, sys
+import os
+import sys
+import time
 
 # 切换到项目根目录
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -9,12 +11,20 @@ sys.path.insert(0, os.getcwd())
 os.environ['DEEPSEEK_API_KEY'] = 'demo'
 
 from memory_server import (
-    memory_tree_ingest, memory_tree_search,
-    preference_add, preference_search,
-    error_log, error_check,
-    memory_search, memory_stats,
-    _init_db
+    _init_db,
+    error_check,
+    error_log,
+    memory_stats,
+    memory_tree_ingest,
+    memory_tree_search,
 )
+
+# Windows GBK 控制台兜底：emoji 输出降级为替换符而非崩溃
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(errors="replace")
+    except Exception:
+        pass
 
 _init_db()
 
@@ -39,7 +49,7 @@ def data(d):
     time.sleep(1)
 
 # ═══════════════════════════════════════════
-title("🧠 记忆引擎 Memory Engine  v2.2.0")
+title("🧠 记忆引擎 Memory Engine  v2.3.0")
 print()
 print("  四层 Agent 记忆系统")
 print("  MCP 标准协议 · 纠错记忆行业独创 · A2A 就绪")
@@ -49,14 +59,14 @@ input("\n  ⏎ 按回车开始演示...")
 # ═══════════════════════════════════════════
 title("📊 系统概览")
 stats = memory_stats()
-print(f"\n  记忆库总览：")
+print("\n  记忆库总览：")
 print(f"  📚 知识条目：{stats['memory_tree_chunks']} 条")
 print(f"  ⭐ 规则偏好：{stats['preferences']} 条")
 print(f"  🔧 纠错记录：{stats['errors']} 条（已解决{stats['errors_resolved']}条）")
 print(f"  🕸️  实体关系：{stats['entities']} 个实体 · {stats['relationships']} 条关系")
 print()
-print(f"  这就是一个已经运行中的记忆引擎——")
-print(f"  里面已经存好了企业财务相关的各种知识。")
+print("  这就是一个已经运行中的记忆引擎——")
+print("  里面已经存好了企业财务相关的各种知识。")
 
 input("\n  ⏎ 按回车继续...")
 
