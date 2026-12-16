@@ -167,7 +167,7 @@ MCP server 只读写本地 SQLite/FAISS，**不调用外部 LLM/API，也不需�
 - **国内 provider 示例**（写入 `.env` 或进程环境变量，按需只保留一种；密钥请勿提交）：
 
 ```dotenv
-# DeepSeek（默认）：默认模型 deepseek-chat 保持兼容，可按账号可用模型覆盖（如 deepseek-flash、deepseek-v4-pro，以官方为准）
+# DeepSeek（默认）：默认模型 deepseek-chat 保持兼容，可按账号可用模型覆盖（以 DeepSeek 官方文档为准）
 LLM_PROVIDER=deepseek
 LLM_API_KEY=sk-your-deepseek-key
 LLM_MODEL=deepseek-chat
@@ -200,7 +200,7 @@ LLM_MODEL=qwen2.5:7b
 ```
 
 - JSON 配置键：`provider`、`base_url`、`endpoint`、`api_key`、`model`、`timeout`、`max_tokens`、`max_retries`、`retry_delay`（也兼容 `LLM_*` 大写键）；示例见 [`examples/llm/`](../../examples/llm/README.md)，完整变量表见 [README 环境变量与可选脚本 LLM 配置](../../README.md#environment-variables) 与 `.env.example`。
-- **DeepSeek 默认模型说明**：默认 `LLM_MODEL=deepseek-chat` 仅为兼容默认值，文档不保证所有账号均可调用；请通过 `LLM_MODEL`、JSON `model` 或调用参数覆盖为账号当前可用的官方模型名（如 `deepseek-flash`、`deepseek-v4-pro`，以 DeepSeek 官方文档为准）。
+- **DeepSeek 默认模型说明**：默认 `LLM_MODEL=deepseek-chat` 仅为兼容默认值，文档不保证所有账号均可调用；请通过 `LLM_MODEL`、JSON `model` 或调用参数覆盖为账号当前可用的官方模型名（以 DeepSeek 官方文档为准）。
 
 ---
 

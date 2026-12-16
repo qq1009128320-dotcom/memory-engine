@@ -2,7 +2,7 @@
 name: enterprise-memory
 description: Memory Engine（记忆引擎）v2.3.0 兼容入口 — 本地优先的四层 Agent 持久记忆 MCP 服务（24 个工具，支持 stdio 与 Streamable HTTP）。完整平台技能与最新接入文档见 platforms/skills/memory-engine/ 与 docs/zh/DOMESTIC_CLIENTS.md。
 version: 2.3.0
-platforms: [linux, wsl]
+platforms: [windows, linux, wsl]
 metadata:
   hermes:
     triggers:

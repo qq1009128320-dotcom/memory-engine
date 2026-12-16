@@ -3,10 +3,12 @@
 [![CI](https://github.com/qq1009128320-dotcom/memory-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/qq1009128320-dotcom/memory-engine/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.3.0-blue)](https://github.com/qq1009128320-dotcom/memory-engine/releases)
+[![Version](https://img.shields.io/badge/version-2.3.0-blue)](CHANGELOG.md)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 
-> **4-layer persistent memory for AI agents via MCP.** Current release: **v2.3.0** (2026-12-15).
+> **Local-first four-layer persistent memory for AI agents over MCP (stdio + Streamable HTTP):** Memory Tree, Preferences, Error Correction, and Knowledge Graph. Local SQLite + FAISS storage, 24 MCP tools, Python 3.10+.
+>
+> **Version status:** the repository is at **v2.3.0** (2026-12-15) — not yet published as a GitHub Release or on PyPI; install from source with `pip install .` (PyPI distribution name `memory-engine-mcp`, command `memory-engine`). The MCP server stores data locally and does not call external LLMs; optional extraction/summary scripts call the LLM provider you configure.
 
 <p align="center">
   <img src="assets/demo.gif" alt="Memory Engine Demo" width="650">
@@ -59,14 +61,14 @@ graph TD
 - **4 specialized memory layers** — Tree, Preferences, Error Memory, Knowledge Graph
 - **24 MCP tools** — full surface exposed via MCP (with tool annotations: `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint=false`)
 - **Two transports** — Streamable HTTP (default, `http://127.0.0.1:8765/mcp`) and stdio (`--transport stdio` / `MCP_TRANSPORT=stdio`) via the `memory-engine` CLI
-- **Hybrid search** — FAISS `IndexFlatL2` vector search (384-dim, <3ms hot) + keyword fallback
+- **Hybrid search** — FAISS `IndexFlatL2` vector search (384-dim) + keyword fallback
 - **Auto-learning** — Errors logged; ≥3 occurrences auto-upgrade to hard rules
 - **Auto-fact extraction** — Extracts entities, preferences, and corrections from conversations (optional companion scripts)
 - **Hierarchical summaries** — L0 (global) → L1 (grouped topics) → L2 (raw blocks)
-- **Health check & audit** — 30-point comprehensive audit built-in
+- **Health check & self-audit** — 30-point audit script in the repository (local script, not packaged)
 - **Local-first storage** — SQLite + FAISS, no external databases; optional `MEMORY_HOME` data directory and offline embedding mode (`EMBEDDING_LOCAL_ONLY=1`)
-- **Docker + systemd** — Production-ready with OOM protection
-- **Complete test suite** — full pytest suite (160+ cases; see CI and `CONTRIBUTING.md` for local test commands)
+- **Docker + systemd** — Deployment templates with OOM protection
+- **Complete test suite** — full pytest suite under `tests/` (run in full by CI; see `CONTRIBUTING.md` for local test commands)
 
 ## Installation
 
@@ -206,7 +208,7 @@ MCP_TRANSPORT=stdio memory-engine
 
 In stdio mode the server does not enable the PID single-instance lock, disables the FastMCP banner, writes only MCP protocol messages to stdout, and sends logs to stderr. `MCP_AUTH_TOKEN` is not used.
 
-Generic `mcpServers` configuration (Claude Desktop, Claude Code, Cursor, or any MCP-compatible client). The default configuration uses the installed `memory-engine` command (before PyPI publication — PyPI is **not yet published and currently returns 404** — install locally with `pip install .`):
+Generic `mcpServers` configuration understood by MCP clients. Copyable samples for several clients are in [examples/clients/](examples/clients/); those clients have not been individually tested, so compatibility depends on the actual client version. The default configuration uses the installed `memory-engine` command (before PyPI publication — PyPI is **not yet published and currently returns 404** — install locally with `pip install .`):
 
 ```json
 {
@@ -369,7 +371,7 @@ The MCP server itself never needs these variables or any LLM API key. They are u
 
 **Base URL normalization:** `LLM_ENDPOINT` wins when set; otherwise the base URL is stripped of trailing slashes, kept as-is if it ends with `/chat/completions`, gets `/chat/completions` appended if its last path segment is `v<number>` (e.g. `/v1`, `/api/paas/v4`, `/compatible-mode/v1`), and otherwise gets `/v1/chat/completions` appended. Invalid JSON files or non-numeric numeric settings log a warning and fall back safely. Out-of-range or invalid numeric values (including non-finite floats) are rejected by `config.validate_config()` and by `llm_client.call_llm()` before any HTTP request is sent (raises `LLMError`); the MCP server startup only logs warnings for LLM-only config errors (from optional scripts) and still starts, while core config errors still block startup. Unknown `LLM_PROVIDER` values log a warning and fall back to `openai-compatible`.
 
-**DeepSeek model note:** the built-in default `deepseek-chat` is kept for backward compatibility, but availability depends on your account and the current DeepSeek API — override `LLM_MODEL` (or JSON `model` / script call arguments) with a model available to you (for example `deepseek-flash` or `deepseek-v4-pro`, per the official DeepSeek documentation).
+**DeepSeek model note:** the built-in default `deepseek-chat` is kept for backward compatibility, but availability depends on your account and the current DeepSeek API — override `LLM_MODEL` (or JSON `model` / script call arguments) with a model available to your account, per the official DeepSeek documentation.
 
 **Other optional-script variables:**
 
@@ -382,21 +384,17 @@ The MCP server itself never needs these variables or any LLM API key. They are u
 
 Maintenance scripts: `scripts/daily_backup.py` resolves `memory.db`/`faiss.index` through `config`, writes to `BACKUP_DIR` or `<DATA_DIR>/backups`, keeps 30 days by default, supports `--dry-run` (print planned backup/cleanup actions without writing or deleting), `--retention-days N` (positive integer), and `--help`; cleanup only deletes stale files matching its own backup naming patterns (`memory_YYYYMMDD_HHMMSS.db.gz`, `memory_YYYYMMDD_HHMMSS.tmp.db`, `faiss_YYYYMMDD_HHMMSS.index`) and never touches unrelated files in a shared directory. `scripts/reindex_via_mcp.py` loads `.env` via `config` (so `MCP_URL`/`MCP_AUTH_TOKEN` from `.env` take effect), accepts `--url` (highest priority) or `MCP_URL` (default `http://127.0.0.1:8765/mcp`) plus optional `MCP_AUTH_TOKEN` (`Authorization: Bearer`); `cron_extract.py` accepts only `--input <file>` (the unused `--days` option was removed).
 
-## Benchmarks
+## Performance Notes
 
-| Operation | Cold Start | Hot Query |
-|-----------|-----------|-----------|
-| Vector Search (FAISS) | ~500ms (model load) | **~3ms** |
-| Keyword Search | — | **~0.1ms** |
-| Cross-layer Search | — | **~0.1ms** |
+No formal benchmark is published. Query latency depends on hardware, data volume, embedding-model load state, and query type: the first vector search pays the embedding-model load (or download) cost, while subsequent vector and keyword searches run locally against FAISS / SQLite. Measure in your own environment before sizing a deployment.
 
 ## Deployment Options
 
 | Option | Specs | Best For |
 |--------|-------|----------|
-| Lightweight (FAISS + SQLite) — **current release** | 2 vCPU, 2GB RAM | Personal / small team |
+| Lightweight (FAISS + SQLite) — **current version** | 2 vCPU, 2GB RAM | Personal / small team |
 
-> **Roadmap / not in current version:** A "Heavy" tier (Milvus + PostgreSQL + Redis) is a future roadmap item and is **not included in the current codebase or v2.3.0 release**. Only the lightweight FAISS + SQLite deployment is implemented.
+> **Roadmap / not in current version:** A "Heavy" tier (Milvus + PostgreSQL + Redis) is a future roadmap item and is **not included in the current codebase or v2.3.0**. Only the lightweight FAISS + SQLite deployment is implemented.
 
 ### Docker
 
@@ -432,7 +430,7 @@ Automates: Python check → venv creation → deps install → DB init → FAISS
 
 ## Ecosystem / MCP Clients
 
-Memory Engine speaks standard MCP and works with any MCP-compatible client (Claude Desktop, Claude Code, Cursor, Hermes Agent, Codex CLI, custom agents).
+Memory Engine implements the standard MCP protocol (stdio / Streamable HTTP), so clients that speak MCP can connect using the copyable configuration samples in [examples/clients/](examples/clients/). The clients mentioned in these docs (Claude Desktop, Claude Code, Cursor, Hermes Agent, Codex CLI, domestic platforms) have not been individually end-to-end tested — compatibility depends on each client's actual version.
 
 ### Hermes Agent (stdio)
 
@@ -440,7 +438,7 @@ Add to `config.yaml`:
 
 ```yaml
 mcp_servers:
-  enterprise-memory:
+  memory-engine:
     command: memory-engine
     args: ["--transport", "stdio"]
 ```
@@ -449,9 +447,11 @@ Or connect to a running HTTP server (port 8765):
 
 ```yaml
 mcp_servers:
-  enterprise-memory:
+  memory-engine:
     url: "http://127.0.0.1:8765/mcp"
 ```
+
+The previous server key `enterprise-memory` still works if you already use it.
 
 ## Domestic Clients / 国内平台接入
 
@@ -542,17 +542,19 @@ DSH is a developer preview; field names and paths may change with DSH versions. 
 
 ## Comparison with Alternatives
 
+> Informal comparison based on public information at the time of writing; competitor features, licenses, and pricing may change — verify with each project's official documentation. No formal benchmark is published.
+
 | Feature | Memory Engine | agentmemory | Mem0 | Zep | Letta |
 |---------|:------------:|:------------:|:----:|:---:|:-----:|
 | Memory layers | **4** | 1 | 2 | 2 | 1 |
-| Error auto-learning | **✅** | ❌ | ❌ | ❌ | ❌ |
+| Error logging + rule upgrade | **✅** | ❌ | ❌ | ❌ | ❌ |
 | FAISS vector search | **✅** | ❌ (custom) | ✅ | ✅ | ❌ |
 | 0 external DBs | **✅** | ✅ | ❌ (cloud) | ❌ (cloud) | ❌ (cloud) |
 | MCP protocol | **✅** | ✅ | ❌ | ❌ | ❌ |
 | Self-hosted | **✅** | ✅ | ❌ | ✅ (limited) | ❌ |
 | Heavy deployment (Milvus/PG/Redis) | Roadmap | ❌ | ❌ | ❌ | ❌ |
-| Production audit | **✅** | ❌ | ❌ | ❌ | ❌ |
-| Feishu/Lark sync | **✅** | ❌ | ❌ | ❌ | ❌ |
+| Self-audit script (30 checks) | **✅** | ❌ | ❌ | ❌ | ❌ |
+| Feishu/Lark sync | **✅ (optional script)** | ❌ | ❌ | ❌ | ❌ |
 | Open Source | **✅ MIT** | ✅ Apache 2.0 | ✅ | ✅ | ✅ |
 
 ## FAQ
@@ -574,7 +576,7 @@ DSH is a developer preview; field names and paths may change with DSH versions. 
 - [x] v2.0 — FAISS migration, production hardening
 - [x] v2.1 — CI/CD, Docker, comprehensive audit, embedding timeout protection
 - [x] v2.2 — Cross-layer search, error auto-upgrade, test suite hardening
-- [x] v2.3 — stdio transport + `memory-engine` CLI, 24 tools with annotations, packaging/data directory fixes, privacy policy, plugin marketplace documentation
+- [x] v2.3 — stdio transport + `memory-engine` CLI, 24 tools with annotations, packaging/data directory fixes, privacy policy, domestic marketplace submission checklist/documentation (not listed on any official plugin marketplace; DeepSeek has no official plugin marketplace)
 - [ ] v2.4 — Multi-agent memory coordination (planned)
 - [ ] v3.0 — Roadmap only: Milvus/PostgreSQL/Redis heavy deployment, horizontal scaling, enterprise SSO (not included in current code)
 
@@ -593,7 +595,7 @@ MIT
 
 ## 记忆引擎 — 中文说明
 
-四层 Agent 记忆系统。让 Agent 越用越聪明，越用越懂你。当前版本：**v2.3.0**（2026-12-15）。
+本地优先的四层 Agent 长期记忆系统（MCP，stdio + Streamable HTTP）：Memory Tree、偏好记忆、纠错记忆、知识图谱；本地 SQLite + FAISS 存储，24 个 MCP 工具，Python 3.10+。让 Agent 越用越聪明，越用越懂你。仓库当前版本：**v2.3.0**（2026-12-15），尚未发布 GitHub Release 与 PyPI，请从源码 `pip install .` 安装。
 
 ### 核心理念
 
@@ -699,11 +701,11 @@ HTTP 模式先启动服务，再配置 `url`：
 - **旧变量兼容**：`DEEPSEEK_API_KEY` 在默认 provider 下继续生效；`DEEPSEEK_BASE_URL` 仅在 provider 为 `deepseek`（或未显式指定 provider）时生效，不会影响其他 provider。
 - **数值校验与告警语义**：`LLM_TIMEOUT` 5..300、`LLM_MAX_TOKENS` 1..131072、`LLM_MAX_RETRIES` 0..10、`LLM_RETRY_DELAY` 0..60；越界或非法值（含 NaN/Inf、非整数）在 `run_extraction.py`/`summary_tree.py` 调用 LLM 时于发起 HTTP 前抛清晰 `LLMError`（脚本捕获并降级/提示），不会出现原生 ValueError 或负 sleep。MCP server 启动时对仅涉及可选脚本的 LLM 配置越界仅记录 warning 并继续启动，核心配置错误仍阻断启动；未知 `LLM_PROVIDER` 会告警并按 `openai-compatible` 处理。POSIX 下 `.env` 或含 `api_key` 的 LLM JSON 配置文件权限过宽时会告警，建议 `chmod 600`。
 - **国内 provider 示例**：`LLM_PROVIDER=dashscope` + `DASHSCOPE_API_KEY`（默认 `qwen-plus`）；`LLM_PROVIDER=moonshot` + `MOONSHOT_API_KEY`（默认 `moonshot-v1-8k`）；`LLM_PROVIDER=zhipu` + `ZHIPUAI_API_KEY`/`ZHIPU_API_KEY`（默认 `glm-4-flash`）；`LLM_PROVIDER=siliconflow` + `SILICONFLOW_API_KEY` + 必须显式设置 `LLM_MODEL`；本地 Ollama 用 `LLM_PROVIDER=openai-compatible`、`LLM_BASE_URL=http://127.0.0.1:11434/v1`、`LLM_MODEL=...`、`LLM_API_KEY` 可填占位值如 `ollama`。
-- **DeepSeek 默认模型说明**：默认兼容模型仍为 `deepseek-chat`，但可用性取决于账号与 DeepSeek 官方当前 API；请通过 `LLM_MODEL`（或 JSON `model` / 调用参数）覆盖为账号可用的官方模型名（如 `deepseek-flash`、`deepseek-v4-pro`，以官方文档为准）。
+- **DeepSeek 默认模型说明**：默认兼容模型仍为 `deepseek-chat`，但可用性取决于账号与 DeepSeek 官方当前 API；请通过 `LLM_MODEL`（或 JSON `model` / 调用参数）覆盖为账号可用的官方模型名（以 DeepSeek 官方文档为准）。
 
 ### 国内平台接入 / Domestic Clients
 
-> 调研时间 2026-12-15。客户端配置路径、UI 名称与审核规则可能随版本变化；标注“未确认/以实际版本为准”的项请先在你的客户端中确认。详细步骤见 [docs/zh/DOMESTIC_CLIENTS.md](docs/zh/DOMESTIC_CLIENTS.md)，上架/提交清单见 [docs/zh/DOMESTIC_MARKETPLACE.md](docs/zh/DOMESTIC_MARKETPLACE.md)，可直接复制的配置样例见 [examples/clients/](examples/clients/)。
+> 调研时间 2026-12-15。客户端配置路径、UI 名称与审核规则可能随版本变化；标注“未确认/以实际版本为准”的项请先在你的客户端中确认。本仓库提供配置样例与说明，未逐一在所有客户端中实测，具体兼容性以各客户端实际版本为准。详细步骤见 [docs/zh/DOMESTIC_CLIENTS.md](docs/zh/DOMESTIC_CLIENTS.md)，上架/提交清单见 [docs/zh/DOMESTIC_MARKETPLACE.md](docs/zh/DOMESTIC_MARKETPLACE.md)，可直接复制的配置样例见 [examples/clients/](examples/clients/)。
 
 `memory-engine` 提供 24 个 MCP 工具（stdio / Streamable HTTP），以下为国内常用客户端与平台的接入方式。
 

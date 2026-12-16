@@ -6,7 +6,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                      AI Agent (Any MCP Client)                       │
+│                        AI Agent (MCP Client)                         │
 │  Hermes Agent · Claude Desktop/Code · Cursor · Codex CLI · Custom   │
 └───────────────────────────────┬─────────────────────────────────────┘
                                 │ MCP Protocol (stdio + Streamable HTTP)
@@ -31,6 +31,8 @@
                  │        (6 tables)             │
                  └──────────────────────────────┘
 ```
+
+> Client names in the diagram are examples of MCP hosts, not a tested compatibility matrix. Copyable configuration samples are in [examples/clients/](../../examples/clients/); these clients have not been individually tested — compatibility depends on each client's actual version.
 
 ## Transports
 

@@ -131,7 +131,7 @@ If you launch it manually in a terminal, it will appear to wait silently — tha
 
 ## Connect Your MCP Client
 
-The examples work with Claude Desktop, Claude Code, Cursor, Hermes, Codex CLI, and any client that accepts a generic `mcpServers` JSON configuration.
+The examples use the standard `mcpServers` JSON configuration (Claude Desktop, Claude Code, Cursor, Hermes, Codex CLI, and others). Copyable samples are in [examples/clients/](../../examples/clients/); these clients have not been individually tested — compatibility depends on each client's actual version.
 
 ### stdio via installed console script (default)
 
@@ -198,7 +198,7 @@ DSH connects MCP servers through `@deepseek-ai/dsh-mcp-client` using a cordis pa
 
 ```yaml
 mcp_servers:
-  enterprise-memory:
+  memory-engine:
     command: memory-engine
     args: ["--transport", "stdio"]
 ```
@@ -207,9 +207,11 @@ Or point Hermes at a running HTTP server:
 
 ```yaml
 mcp_servers:
-  enterprise-memory:
+  memory-engine:
     url: "http://127.0.0.1:8765/mcp"
 ```
+
+The previous server key `enterprise-memory` still works if you already use it.
 
 ## First Run: Embedding Model Download
 
@@ -255,7 +257,7 @@ If the model is unavailable and downloads are disabled, tools return an error me
 
 3. Optional smoke call through the agent: ask it to call `memory_tree_ingest` with a small test document, then `memory_search` with a related query, and finally `memory_tree_delete` to remove the test record.
 
-> Legacy local verification scripts (`test_capabilities.py`, `test_21_tools.py`) are included for manual debugging only. They require the embedding model to be available (cached or downloadable) and some integration scripts expect a running HTTP server, so they are not needed for normal client usage. For the automated pytest suite, see `CONTRIBUTING.md`; some tests expect a local embedding-model cache and/or a running server.
+> Legacy local verification scripts (`test_capabilities.py`, `test_21_tools.py`) are included for manual debugging only. They require the embedding model to be available (cached or downloadable) and some integration scripts expect a running HTTP server, so they are not needed for normal client usage. For the automated pytest suite (run in full by CI with an offline embedding stub and no API key), see `CONTRIBUTING.md`; on Windows, 4 POSIX-permission tests are skipped automatically.
 
 ## Docker Deploy
 

@@ -23,8 +23,8 @@ python3 -c "from memory_server import _init_db; _init_db()"
 ## 代码风格
 
 - **格式化工具**: Ruff (line-length=100)
-- **类型检查**: mypy (Python 3.10)
-- **运行 lint**: `ruff check .` 和 `mypy .`
+- **类型检查**: mypy（CI 在 Python 3.12 上检查 `memory_server.py`、`config.py`、`validators.py`）
+- **运行 lint**: `ruff check .` 和 `mypy memory_server.py config.py validators.py --ignore-missing-imports`
 
 ## 提交代码
 
@@ -35,7 +35,7 @@ git checkout -b feature/你的功能名
 # 2. 提交遵循 Conventional Commits
 git commit -m "feat: 添加 FAISS 写入失败回滚"
 git commit -m "fix: 修复 conftest 测试污染问题"
-git commit -m "docs: 更新 README 版本为 v2.1.0"
+git commit -m "docs: 更新 README 中的安装说明"
 
 # 3. 推送并提交 PR
 git push origin feature/你的功能名
@@ -65,22 +65,26 @@ pytest tests/ --cov=. --cov-report=term-missing
 pytest tests/test_memory_server.py -v -k "ingest"
 ```
 
+> **说明：**
+> - CI 运行完整 pytest 套件（Python 3.10–3.13）：通过 `PYTHONPATH` 注入离线 `sentence-transformers` stub，并设置 `DEEPSEEK_API_KEY=test-key`、`SKIP_API_KEY_CHECK=1`、`HF_HUB_OFFLINE=1`、`TRANSFORMERS_OFFLINE=1`、`EMBEDDING_LOCAL_ONLY=1`，因此无需联网或真实模型/API Key 即可跑完。具体命令见 `.github/workflows/ci.yml`。
+> - Windows 上有 4 个依赖 POSIX 权限位的配置测试会自动 skip（`@pytest.mark.skipif(os.name == "nt")`），其余测试照常运行。
+> - CI 目前以 `--cov-fail-under=0` 生成覆盖率报告并上传 Codecov，不设强制覆盖率门槛。
+
 ## 提交 PR 检查清单
 
 - [ ] 代码通过 `ruff check .`
-- [ ] 代码通过 `mypy .`（忽略缺失导入）
+- [ ] 类型检查通过 `mypy memory_server.py config.py validators.py --ignore-missing-imports`
 - [ ] 所有测试通过 `pytest tests/ -v`
-- [ ] 覆盖率不低于 85%
-- [ ] 更新 CHANGELOG.md
-- [ ] 更新版本号为 v2.x.x
+- [ ] 在 `CHANGELOG.md` 的 `[Unreleased]` 段记录变更
+- [ ] 发布新版本时按 SemVer 同步更新 `pyproject.toml`、`CHANGELOG.md` 与相关文档中的版本号（注意发行包名 `memory-engine-mcp` 与命令名 `memory-engine` 的区别）
 
-### P3-8: 代码审查清单
+### 代码审查清单
 
 审查者请检查：
 - [ ] 是否有新的 SQL 注入风险（所有查询是否使用参数化）
 - [ ] 是否有未处理的异常（关键路径是否有 try/except）
 - [ ] 类型注解是否完整（特别是公共函数）
-- [ ] 测试覆盖率是否 >= 85%
+- [ ] 是否补充或更新了对应测试
 - [ ] 文档是否同步更新
 - [ ] 是否有硬编码路径或密钥
 - [ ] 日志是否脱敏（敏感信息是否被过滤）
@@ -91,7 +95,7 @@ pytest tests/test_memory_server.py -v -k "ingest"
 1. **Issue 驱动**: 先在 Issues 中讨论功能/缺陷
 2. **分支开发**: 每个功能一个分支
 3. **小步提交**: 每次提交解决一个明确问题
-4. **PR 审查**: 至少需要 1 人审查通过
+4. **PR 审查**: 欢迎提交 PR，由维护者审查后合并
 5. **合并**: Squash merge 保持主分支整洁
 
 ## 四层记忆架构

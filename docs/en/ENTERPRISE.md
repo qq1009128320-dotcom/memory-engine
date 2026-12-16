@@ -5,7 +5,7 @@
 
 **Transport (open-source 2.3.0):** the MCP server supports **Streamable HTTP** by default (`http://127.0.0.1:8765/mcp`, optional Bearer auth via `MCP_AUTH_TOKEN`) and **stdio** explicitly (`memory-engine --transport stdio` or `MCP_TRANSPORT=stdio`).
 
-> **Scope note:** the current open-source release (v2.3.0, MIT) implements the lightweight **FAISS + SQLite** deployment with **24 MCP tools**. Items marked **Roadmap** below are planned and not included in the current codebase. Other ✅ entries in the Enterprise column describe commercial services or planned enterprise offerings, not features shipped in the open-source v2.3.0 codebase; contact us for availability timelines.
+> **Scope note:** the current open-source version (v2.3.0, MIT) implements the lightweight **FAISS + SQLite** deployment with **24 MCP tools**. Items marked **Roadmap** below are planned and not included in the current codebase. Other ✅ entries in the Enterprise column describe commercial services or planned enterprise offerings, not features shipped in the open-source v2.3.0 codebase; contact us for availability timelines.
 
 ---
 
@@ -44,19 +44,19 @@ Unlike cloud-only solutions (Mem0, Letta), Memory Engine runs entirely on your o
 
 ### 2. Scale to Millions of Vectors (Roadmap)
 
-The open-source version handles up to ~100K vectors on a single node with FAISS + SQLite. The planned enterprise heavy deployment adds Milvus + PostgreSQL + Redis, targeting **10M+ vectors** across a cluster with horizontal scaling — this is a roadmap item, not part of current v2.3.0.
+The open-source version runs on a single node with FAISS + SQLite; capacity depends on hardware, embedding dimension, and data volume (no formal benchmark is published). The planned enterprise heavy deployment adds Milvus + PostgreSQL + Redis for a cluster with horizontal scaling — this is a roadmap item, not part of current v2.3.0.
 
-### 3. Production Monitoring
+### 3. Production Monitoring (Enterprise roadmap)
 
 Grafana dashboards for real-time monitoring. Prometheus metrics. Elasticsearch audit log export. You see every query, every error, every recall.
 
-### 4. Enterprise Integrations
+### 4. Enterprise Integrations (Enterprise offering)
 
 - **LDAP / SSO** — Single sign-on with your existing identity provider
 - **WeChat Work / DingTalk** — Chinese enterprise messaging integration
 - **Custom data sources** — We'll build connectors for your internal systems
 
-### 5. SLA-Backed Support
+### 5. SLA-Backed Support (Enterprise offering)
 
 99.9% uptime SLA. Phone and WeChat support during business hours. 4-hour response time for critical issues.
 
@@ -141,4 +141,4 @@ Grafana dashboards for real-time monitoring. Prometheus metrics. Elasticsearch a
 ---
 
 *All prices in RMB. International pricing available on request.*
-*Enterprise roadmap features are under active development — contact us for availability timelines. Roadmap items are not included in the current open-source v2.3.0 release.*
+*Enterprise roadmap features are planned — contact us for availability timelines. Roadmap items are not included in the current open-source v2.3.0 codebase.*

@@ -59,7 +59,7 @@ ModelScope MCP 广场支持自助创建 MCP 服务，是首批公开可发现的
 
 ### 2.3 前置条件
 
-- [x] GitHub 仓库为 **public**，可匿名访问（已确认：<https://github.com/qq1009128320-dotcom/memory-engine>）；README 渲染正常（含安装、配置片段、隐私政策链接）。
+- [ ] GitHub 仓库为 **public**，可匿名访问（已确认：<https://github.com/qq1009128320-dotcom/memory-engine>）；README 渲染与安装/配置/隐私政策链接复核：截至 2026-12-16 CI badge 为 failing，待 CI 修复后复核。
 - [ ] 仓库根 README 含使用指引与 MCP 配置片段（当前已包含，提交前复核）。
 - [ ] 仓库包含国内接入文档与配置样例：`docs/zh/DOMESTIC_CLIENTS.md`、`docs/zh/DOMESTIC_MARKETPLACE.md`、`examples/clients/`、根目录 `.trae/mcp.json` 与 `.mcp.json`。
 - [ ] 平台技能包与本地可发现文件：`platforms/skills/memory-engine/{workbuddy,trae,qoder}/SKILL.md`、`.trae/skills/memory-engine/SKILL.md`、`scripts/package_skills.py`（生成的 `dist/skills/*.zip` 可本地导入 WorkBuddy/Trae）。

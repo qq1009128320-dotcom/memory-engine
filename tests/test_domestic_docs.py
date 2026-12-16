@@ -4,7 +4,7 @@
 - DSH cordis patch YAML 结构（- insert: 包装、id/name/config、stdio / streamable-http 字段）
 - examples/llm/*.json 与 examples/clients/*.json 样例可解析
 - README / PRIVACY / DOMESTIC_CLIENTS / DOMESTIC_MARKETPLACE / .env.example 关键口径
-- 现用 Markdown 本地相对链接有效（排除历史 reviews/references 与构建缓存目录）
+- 现用 Markdown 本地相对链接有效（排除构建缓存目录）
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ DOC_DIRS = (
     ROOT / "platforms",
     ROOT / ".trae",
 )
-EXCLUDED_PARTS = {"reviews", "references", ".git", ".pytest_cache", "dist", "venv", ".testenv"}
+EXCLUDED_PARTS = {".git", ".pytest_cache", "dist", "venv", ".testenv"}
 
 _LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\)")
 _REF_LINK_RE = re.compile(r"^\s*\[[^\]]+\]:\s*(\S+)", re.MULTILINE)
@@ -237,8 +237,6 @@ def test_readme_documents_unified_llm_and_dsh():
         "LLM_CONFIG_FILE",
         "DEEPSEEK_BASE_URL",
         "deepseek-chat",
-        "deepseek-flash",
-        "deepseek-v4-pro",
         "examples/llm",
         "FEISHU_ENABLED",
         "Cordis patch config sample",
@@ -288,7 +286,6 @@ def test_domestic_clients_documents_llm_config_and_dsh():
         "DEEPSEEK_BASE_URL",
         "DeepSeek 默认模型说明",
         "deepseek-chat",
-        "deepseek-flash",
         "- insert:",
         "cordis.patch.yml",
         "dsh web --patch",

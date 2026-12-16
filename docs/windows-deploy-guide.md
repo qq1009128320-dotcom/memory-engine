@@ -227,6 +227,8 @@ dir C:\tools\memory-engine\
 cd C:\tools\memory-engine
 ```
 
+> 说明：本教程在第五步把项目克隆到了 `C:\tools\memory-engine`；如果你克隆到了其他位置，请把后文中的 `C:\tools\memory-engine` 替换为你的实际项目路径。
+
 ### 6.2 创建虚拟环境（一个独立的小房间）
 
 ```powershell
@@ -354,7 +356,7 @@ notepad $env:USERPROFILE\.hermes\config.yaml
 
 ```yaml
 mcp_servers:
-  enterprise-memory:
+  memory-engine:
     command: C:\tools\memory-engine\venv\Scripts\python.exe
     args: ["C:/tools/memory-engine/memory_server.py"]
     timeout: 120
@@ -389,7 +391,7 @@ cd C:\tools\memory-engine
 
 ```powershell
 python -c "
-import os
+import os, sys
 os.environ['LLM_API_KEY'] = 'test-key'  # 可选：跳过启动时 API Key 缺失告警（MCP server 本身不需要 LLM Key）
 
 from memory_server import _init_db, memory_stats, memory_tree_ingest, memory_health
@@ -397,22 +399,31 @@ from memory_server import _init_db, memory_stats, memory_tree_ingest, memory_hea
 print('=== 记忆引擎安装验证 ===')
 print()
 
-_init_db()
-print('✅ 1/4 数据库初始化成功')
+try:
+    _init_db()
+    print('✅ 1/4 数据库初始化成功')
 
-stats = memory_stats()
-print(f'✅ 2/4 记忆库统计正常')
-print(f'   数据表状态: 已就绪')
+    stats = memory_stats()
+    assert isinstance(stats, dict) and 'memory_tree_chunks' in stats, '记忆库统计异常: ' + repr(stats)
+    print('✅ 2/4 记忆库统计正常')
+    print('   数据表状态: 已就绪')
 
-result = memory_tree_ingest(
-    source='smoke_test',
-    title='安装验证',
-    content='这是一条验证记忆引擎安装是否正常的测试内容。',
-)
-print(f'✅ 3/4 记忆录入测试: {result[\"status\"]}')
+    result = memory_tree_ingest(
+        source='smoke_test',
+        title='安装验证',
+        content='这是一条验证记忆引擎安装是否正常的测试内容。',
+    )
+    status = result.get('status', '')
+    assert status in ('ingested', 'duplicate'), '记忆录入失败: ' + repr(result)
+    print('✅ 3/4 记忆录入测试: ' + status)
 
-health = memory_health()
-print(f'✅ 4/4 健康检查: {health[\"status\"]}')
+    health = memory_health()
+    health_status = health.get('status', '')
+    assert health_status == 'healthy', '健康检查失败: ' + repr(health)
+    print('✅ 4/4 健康检查: ' + health_status)
+except Exception as exc:
+    print('❌ 验证失败: ' + repr(exc))
+    sys.exit(1)
 
 print()
 print('🎉 所有验证通过！记忆引擎安装成功！')
@@ -432,6 +443,8 @@ print('🎉 所有验证通过！记忆引擎安装成功！')
 ```
 
 如果某一步出现红色报错，截图发给我帮你排查。
+
+> 脚本会在任一步断言失败时打印 `❌ 验证失败: ...` 并以非零退出码结束（不会打印成功信息）；只有 4 步全部通过才会显示“所有验证通过”。
 
 ---
 

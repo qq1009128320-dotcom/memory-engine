@@ -24,7 +24,7 @@ If applicable, add logs or error output.
 **Environment (please complete):**
 - OS: [e.g. Ubuntu 22.04, macOS 14, WSL2]
 - Python Version: [e.g. 3.10, 3.11]
-- Memory Engine Version: [e.g. v2.2.0]
+- Memory Engine Version: [e.g. v2.3.0 — run `pip show memory-engine-mcp` to check the installed version]
 
 **Additional context**
 Add any other context about the problem here.

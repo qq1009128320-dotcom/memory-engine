@@ -4,13 +4,16 @@ layout: default
 
 # Memory Engine
 
-> **4-layer persistent memory for AI agents via MCP.**  
+> **Local-first four-layer persistent memory for AI agents over MCP (stdio + Streamable HTTP):** Memory Tree, Preferences, Error Correction, and Knowledge Graph. SQLite + FAISS local storage, 24 MCP tools, Python 3.10+.
+>
 > Correct it once. It remembers forever.
+>
+> **Version status:** repository at **v2.3.0** (2026-12-15) — not yet published as a GitHub Release or on PyPI; install from source with `pip install .`.
 
 [![CI](https://github.com/qq1009128320-dotcom/memory-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/qq1009128320-dotcom/memory-engine/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)]()
-[![License](https://img.shields.io/badge/license-MIT-green)]()
-[![Version](https://img.shields.io/badge/version-2.3.0-blue)]()
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
+[![License](https://img.shields.io/badge/license-MIT-green)](https://github.com/qq1009128320-dotcom/memory-engine/blob/main/LICENSE)
+[![Version](https://img.shields.io/badge/version-2.3.0-blue)](https://github.com/qq1009128320-dotcom/memory-engine/blob/main/CHANGELOG.md)
 
 ---
 
@@ -89,27 +92,27 @@ If `MCP_AUTH_TOKEN` is set on the server, add `"headers": {"Authorization": "Bea
 
 ## The 4 Memory Layers
 
-| Layer | Name | What It Does | Uniqueness |
-|-------|------|-------------|------------|
-| **L1** | Memory Tree | Vector search + hierarchical summaries | FAISS `IndexFlatL2`, <3ms hot query |
-| **L2** | Preferences | Learns rules from user corrections | Auto-extracts from conversations |
-| **L3** | Error Memory | Never repeats mistakes | **原创 — learns from mistakes** |
+| Layer | Name | What It Does | Notes |
+|-------|------|-------------|-------|
+| **L1** | Memory Tree | Vector search + hierarchical summaries | FAISS `IndexFlatL2` vector search + keyword fallback |
+| **L2** | Preferences | Stores rules learned from user corrections | Added via `preference_add` or optional extraction scripts |
+| **L3** | Error Memory | Never repeats mistakes | Logs errors; auto-upgrades to a rule after 3 occurrences |
 | **L4** | Knowledge Graph | Entity relationship management | 3-tier permissions |
 
 ## Key Features
 
 - **24 MCP tools** — full surface accessible via MCP, with tool annotations (`readOnlyHint`, `destructiveHint`, etc.)
 - **stdio + Streamable HTTP** — HTTP default (`http://127.0.0.1:8765/mcp`); explicit stdio mode via `memory-engine --transport stdio`
-- **Zero external databases** — SQLite + FAISS, deploy anywhere
+- **No external database service** — SQLite + FAISS local files
 - **Auto-learning** — ≥3 same errors → auto-upgraded to permanent rules
 - **Hybrid search** — semantic (FAISS) + keyword (SQLite) fallback
-- **Production hardening** — 30-point audit, Docker, systemd, OOM protection, optional HTTP Bearer auth
+- **Self-audit & hardening** — 30-point self-audit script (repository-local), Docker, systemd, OOM protection, optional HTTP Bearer auth
 - **Local-first privacy** — local storage with no telemetry; the MCP server does not call external LLM APIs (first-time embedding model download contacts Hugging Face unless disabled with `EMBEDDING_LOCAL_ONLY=1`)
 - **Bilingual** — English + Chinese documentation
 
 ## For Enterprise
 
-Self-hosted and local-first: the MCP server stores data in local SQLite/FAISS files and does not call external LLM APIs. The first embedding model download accesses Hugging Face unless pre-provisioned. See the [Privacy Policy](../PRIVACY.md) and [Security Policy](../SECURITY.md).
+Self-hosted and local-first: the MCP server stores data in local SQLite/FAISS files and does not call external LLM APIs. The first embedding model download accesses Hugging Face unless pre-provisioned. See the [Privacy Policy](https://github.com/qq1009128320-dotcom/memory-engine/blob/main/PRIVACY.md) and [Security Policy](https://github.com/qq1009128320-dotcom/memory-engine/blob/main/SECURITY.md).
 
 - [Enterprise Features & Pricing](en/ENTERPRISE.md)
 - [Architecture Guide](en/ARCHITECTURE.md)

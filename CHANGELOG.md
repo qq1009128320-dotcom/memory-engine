@@ -18,6 +18,12 @@
 - **配置与文档清理**：移除已不再使用的 `FEISHU_APP_ID` / `FEISHU_APP_SECRET`（仅保留 `FEISHU_ENABLED`）；删除 `migrate_add_faiss_id.py`、`setup.sh`、`sync_all.sh`、`scripts/demo.sh`、`scripts/demo_record.py`、`docs/deploy-key-setup.md`；清理 ChromaDB / `onnxruntime` 残留与死代码；`cron_extract.py` 移除未使用的 `--days` 参数；`scripts/reindex_via_mcp.py` 支持 `--url` / `MCP_URL` 与 `MCP_AUTH_TOKEN`；`scripts/daily_backup.py` 默认使用配置数据目录（`<DATA_DIR>/backups`，可用 `BACKUP_DIR` 覆盖）。
 - **文档与测试同步**：README（中英文）、`PRIVACY.md`、`docs/zh/DOMESTIC_CLIENTS.md`、`docs/zh/DOMESTIC_MARKETPLACE.md`、`docs/en/*`、`docs/windows-deploy-guide.md`、`SKILL.md` 同步统一 LLM 配置、DSH 说明与清理后脚本路径；新增 `tests/test_domestic_docs.py` 回归检查 DSH YAML 结构、`examples/llm/*.json`、文档关键口径与本地链接有效性。
 
+### 📝 文档与元数据口径更新
+- **项目简介与版本状态**：README（中英文）、`docs/index.md`、`docs/en/BLOG_POST.md` 与 `pyproject.toml` 的 `description` 改为事实化描述（本地优先的四层 MCP 持久记忆、SQLite + FAISS、24 工具、Python 3.10+）；明确仓库当前版本为 v2.3.0（2026-12-15），尚未发布 GitHub Release 与 PyPI，发布前使用本地 `pip install .`；README 的版本徽章改为指向 `CHANGELOG.md`。
+- **移除未证实表述**：删除未核实的 DeepSeek 模型示例名与无基准依据的性能数字/竞品速度对比，改为定性描述并注明未发布正式基准；客户端兼容性表述改为遵循标准 MCP 协议、提供 `examples/clients/` 配置样例、未逐一实测（以各客户端实际版本为准）。
+- **文档口径修正**：测试数量改为不随新增测试过期的表述，并说明 CI 运行完整 pytest 套件（离线 stub/环境变量，不筛子集）；Hermes 示例 MCP server key 统一为 `memory-engine`（旧名 `enterprise-memory` 仍可用）；`CONTRIBUTING.md` 的 lint/mypy/覆盖率/PR 审查说明对齐 CI 与实际维护方式；`docs/index.md` 修复 GitHub Pages 失效相对链接；Windows 部署指南验证脚本增加断言与失败非零退出；`docs/zh/DOMESTIC_MARKETPLACE.md` 注明 CI badge 现状；`.github/ISSUE_TEMPLATE/bug_report.md` 版本示例更新为 v2.3.0。
+- **清理历史审查文档**：删除 `references/production-review-20260529.md`、`reviews/CODE_REVIEW_REPORT.md`、`reviews/production-review-20260530.md` 及对应的测试豁免引用（历史结论已被后续版本取代，活跃文档无断链）。
+
 ---
 
 ## [v2.3.0] - 2026-12-15（插件市场上架准备版）
@@ -100,7 +106,7 @@
 
 ---
 
-## [v2.1.1] - 当前版本（生产级全面加固）
+## [v2.1.1] - 历史版本（生产级全面加固）
 
 ### 安全
 - **路径遍历防护**：auto_fetch.py sync_local_files 使用 relative_to 验证文件在目录内
@@ -138,7 +144,7 @@
 
 ---
 
-## [v2.1.0] - 上一版本
+## [v2.1.0] - 历史版本
 
 ### 新增
 - **FAISS 写入失败自动回滚**：memory_tree_ingest 在 FAISS 索引失败时自动删除数据库行，保持数据一致性
@@ -158,7 +164,7 @@
 
 ---
 
-## [v2.0.5] - 上一版本
+## [v2.0.5] - 历史版本
 
 ### 新增
 - 统一配置管理：通过 `config.py` 集中管理所有配置项，支持环境变量覆盖

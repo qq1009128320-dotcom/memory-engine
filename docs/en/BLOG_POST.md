@@ -25,14 +25,16 @@ What's missing is a memory system that **learns from corrections**, **remembers 
 
 ## Existing Solutions (and Their Gaps)
 
+> Informal comparison based on public information at the time of writing; competitor features may change — verify with each project's official docs.
+
 | System | Layers | Learns | Self-Hosted | Error Memory |
 |--------|--------|--------|-------------|--------------|
-| **Mem0** (60K⭐) | 2 | ❌ | ❌ (cloud) | ❌ |
-| **agentmemory** (24K⭐) | 1 | ❌ | ✅ | ❌ |
-| **Zep** (4.7K⭐) | 2 | ❌ | Limited | ❌ |
-| **Letta** (19K⭐) | 1 | ❌ | ❌ (cloud) | ❌ |
+| **Mem0** | 2 | ❌ | ❌ (cloud) | ❌ |
+| **agentmemory** | 1 | ❌ | ✅ | ❌ |
+| **Zep** | 2 | ❌ | Limited | ❌ |
+| **Letta** | 1 | ❌ | ❌ (cloud) | ❌ |
 
-Every existing system stores and retrieves. None of them **learn**.
+Most of these systems focus on storing and retrieving; Memory Engine adds an explicit error-correction layer.
 
 ## Our Approach: 4 Specialized Layers
 
@@ -41,21 +43,21 @@ Instead of one monolithic memory store, we split memory into four layers, each o
 ### Layer 1: Memory Tree — The Knowledge Base
 
 The foundation. Ingest documents, policies, and data. Retrieves via:
-- **FAISS vector search** (384-dim, all-MiniLM-L6-v2) — semantic similarity in ~3ms
+- **FAISS vector search** (384-dim, all-MiniLM-L6-v2) — local semantic similarity search
 - **Keyword fallback** — SQLite LIKE for exact matches
 - **Hierarchical summaries** — L0 (global stats) → L1 (grouped topics) → L2 (raw blocks)
 
-**Cold start:** ~500ms (model load) | **Hot query:** ~3ms
+**Performance:** no formal benchmark is published — latency depends on hardware, data volume, and embedding-model load state. The first vector search pays the model load (or download) cost; subsequent vector and keyword searches run locally.
 
 ### Layer 2: Preferences — The Rule Book
 
-When a user corrects the agent ("Use the `amt_jpy` field, not `base_amt`"), that correction is automatically extracted and saved as a **preference rule**. Next time the agent queries financial data, it knows which field to use.
+When a user corrects the agent ("Use the `amt_jpy` field, not `base_amt`"), that correction can be saved as a **preference rule** — via the `preference_add` tool or the optional fact-extraction scripts. Next time the agent queries financial data, it knows which field to use.
 
 Categories: `field_alias`, `date_rule`, `naming`, `policy`, `format`
 
 ### Layer 3: Error Memory — The Differentiator
 
-**No competitor has this.** When an agent makes a mistake and the user corrects it, we log:
+**This is the differentiator.** When an agent makes a mistake and the user corrects it, we log:
 - What went wrong (`error_category`)
 - How to fix it (`correction`)
 - Severity (`minor` / `major` / `critical`)
@@ -72,16 +74,16 @@ Entity-relationship management for enterprise context: departments, clients, pol
 
 | Factor | SQLite + FAISS | ChromaDB | Cloud Vector DB |
 |--------|----------------|----------|-----------------|
-| External dependencies | **0** | 1 (ChromaDB) | 3+ (cloud infra) |
-| Cold start time | **~2s** | ~10s | ~30s + network |
+| External database service | **None** (embedded local files) | Optional embedded/server mode | Managed cloud service |
 | Self-hosted | ✅ | ✅ | ❌ |
 | Offline capable | ✅ | ✅ | ❌ |
-| Vector search speed | **~3ms** | ~10ms | ~50ms (network) |
 | Deployment complexity | **git clone + pip install** | pip install + configure | sign up + API keys |
 
-## Results: 24 MCP Tools, Full Test Suite (160+ Cases)
+(Latency depends on hardware, data volume, and configuration; no formal benchmark is published.)
 
-The engine exposes **24 tools** via the Model Context Protocol (MCP), making it compatible with any MCP-compatible agent — Hermes, Claude Desktop/Code, Cursor, Codex CLI, or custom builds. HTTP (Streamable HTTP) remains the default transport and stdio is available explicitly via `memory-engine --transport stdio`.
+## Results: 24 MCP Tools, Full Test Suite
+
+The engine exposes **24 tools** via the Model Context Protocol (MCP). It implements standard MCP over HTTP (Streamable HTTP, the default transport) and stdio (explicit via `memory-engine --transport stdio`); copyable client samples are in `examples/clients/`. The clients listed in the docs (Hermes, Claude Desktop/Code, Cursor, Codex CLI, domestic platforms) have not been individually end-to-end tested — compatibility depends on each client's actual version.
 
 ```
 Memory Tree (L1):       ingest, vector_search, search, fetch, score, delete, reindex, reindex_status, summary
@@ -91,7 +93,7 @@ Knowledge Graph (L4):   entity_add, entity_search, entity_link, graph_query
 Cross-layer:            memory_search, memory_stats, memory_health
 ```
 
-The full pytest suite (160+ cases) covers validators, configuration, server behavior, and integration paths (see `CONTRIBUTING.md` for local test commands; some tests expect a cached embedding model or a running server, so CI runs the unit-test subset that does not require them).
+The full pytest suite under `tests/` covers validators, configuration, server behavior, and integration paths (see `CONTRIBUTING.md` for local test commands). CI runs the complete suite on Python 3.10–3.13 — not a filtered subset — using an offline `sentence-transformers` stub and environment variables (`SKIP_API_KEY_CHECK=1`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `EMBEDDING_LOCAL_ONLY=1`, `DEEPSEEK_API_KEY=test-key`), so no network, model cache, or real API key is required. On Windows, 4 POSIX-permission tests are skipped automatically.
 
 ## Production Hardening
 
@@ -102,7 +104,7 @@ The full pytest suite (160+ cases) covers validators, configuration, server beha
 - Daily backup with integrity check → gzip → 30-day retention
 - OOM protection (systemd MemoryMax)
 - Docker multi-stage build (non-root user)
-- 30-point comprehensive audit built-in
+- 30-point self-audit script (repository-local, not packaged)
 
 ## Getting Started
 
@@ -148,11 +150,11 @@ Data is stored locally in SQLite/FAISS (no accounts, no telemetry). The MCP serv
 
 ## Is It Production Ready?
 
-Yes. We run it in production. The audit system checks 30 different health metrics. The deployment includes Docker, systemd, and a one-click deploy script.
+The project ships production-hardening features: the audit system checks 30 points, and deployment includes Docker, systemd, and a one-click deploy script. Evaluate it against your own requirements — no formal benchmark or third-party audit is published.
 
 ## What's Next?
 
-- **v2.3 (current):** stdio transport + `memory-engine` CLI, 24 annotated tools, packaging and data-directory support (`MEMORY_HOME`), privacy policy and marketplace documentation
+- **v2.3 (current repository version; not yet published as a GitHub Release or on PyPI):** stdio transport + `memory-engine` CLI, 24 annotated tools, packaging and data-directory support (`MEMORY_HOME`), privacy policy and domestic marketplace submission checklist
 - **v2.4:** Multi-agent memory coordination (planned)
 - **v3.0:** Roadmap only — Milvus/PostgreSQL/Redis heavy deployment, horizontal scaling, enterprise SSO (not included in the current codebase)
 
