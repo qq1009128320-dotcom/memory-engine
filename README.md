@@ -455,7 +455,7 @@ The previous server key `enterprise-memory` still works if you already use it.
 
 ## Domestic Clients / 国内平台接入
 
-Domestic (mainland China) MCP clients use the same standard `mcpServers` configuration. Full Chinese guide: [docs/zh/DOMESTIC_CLIENTS.md](docs/zh/DOMESTIC_CLIENTS.md) · Marketplace submission checklist: [docs/zh/DOMESTIC_MARKETPLACE.md](docs/zh/DOMESTIC_MARKETPLACE.md) · Ready-to-copy samples: [examples/clients/](examples/clients/) · Platform skill packages (WorkBuddy / Trae / Qoder): [platforms/skills/memory-engine/](platforms/skills/memory-engine/), build uploadable ZIPs with `python scripts/package_skills.py` (output in `dist/skills/`).
+Domestic (mainland China) MCP clients use the same standard `mcpServers` configuration. Full Chinese guide: [docs/zh/DOMESTIC_CLIENTS.md](docs/zh/DOMESTIC_CLIENTS.md) · Marketplace submission checklist: [docs/zh/DOMESTIC_MARKETPLACE.md](docs/zh/DOMESTIC_MARKETPLACE.md) · Submission kit (copyable fields, self-test template, local client configs; no platform submission completed yet): [docs/zh/DOMESTIC_SUBMISSION_KIT.md](docs/zh/DOMESTIC_SUBMISSION_KIT.md) · Ready-to-copy samples: [examples/clients/](examples/clients/) · Platform skill packages (WorkBuddy / Trae / Qoder): [platforms/skills/memory-engine/](platforms/skills/memory-engine/), build uploadable ZIPs with `python scripts/package_skills.py` (output in `dist/skills/`).
 
 Install first (PyPI distribution `memory-engine-mcp` — **not yet published on PyPI; the project page currently returns 404 as of 2026-12-15**, so run `pip install .` from the repository before publication; the installed command is still `memory-engine` — `memory-engine` on PyPI is an unrelated third-party package, do not `pip install memory-engine`):
 
@@ -705,7 +705,7 @@ HTTP 模式先启动服务，再配置 `url`：
 
 ### 国内平台接入 / Domestic Clients
 
-> 调研时间 2026-12-15。客户端配置路径、UI 名称与审核规则可能随版本变化；标注“未确认/以实际版本为准”的项请先在你的客户端中确认。本仓库提供配置样例与说明，未逐一在所有客户端中实测，具体兼容性以各客户端实际版本为准。详细步骤见 [docs/zh/DOMESTIC_CLIENTS.md](docs/zh/DOMESTIC_CLIENTS.md)，上架/提交清单见 [docs/zh/DOMESTIC_MARKETPLACE.md](docs/zh/DOMESTIC_MARKETPLACE.md)，可直接复制的配置样例见 [examples/clients/](examples/clients/)。
+> 调研时间 2026-12-15。客户端配置路径、UI 名称与审核规则可能随版本变化；标注“未确认/以实际版本为准”的项请先在你的客户端中确认。本仓库提供配置样例与说明，未逐一在所有客户端中实测，具体兼容性以各客户端实际版本为准。详细步骤见 [docs/zh/DOMESTIC_CLIENTS.md](docs/zh/DOMESTIC_CLIENTS.md)，上架/提交清单见 [docs/zh/DOMESTIC_MARKETPLACE.md](docs/zh/DOMESTIC_MARKETPLACE.md)，面向本人操作的可复制字段表、自测报告模板与本地客户端配置说明见 [docs/zh/DOMESTIC_SUBMISSION_KIT.md](docs/zh/DOMESTIC_SUBMISSION_KIT.md)（截至 2026-12-16 尚未完成任何平台认证、提交、审核或发布），可直接复制的配置样例见 [examples/clients/](examples/clients/)。
 
 `memory-engine` 提供 24 个 MCP 工具（stdio / Streamable HTTP），以下为国内常用客户端与平台的接入方式。
 
@@ -930,6 +930,7 @@ python scripts/package_skills.py
 
 - [国内客户端接入指南](docs/zh/DOMESTIC_CLIENTS.md)
 - [国内市场上架与提交清单](docs/zh/DOMESTIC_MARKETPLACE.md)
+- [国内平台提交材料包](docs/zh/DOMESTIC_SUBMISSION_KIT.md)
 - [配置样例 examples/clients](examples/clients/)
 - [LLM JSON 配置示例 examples/llm](examples/llm/README.md)
 - [Privacy Policy / 隐私政策](PRIVACY.md)

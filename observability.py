@@ -21,13 +21,13 @@ def get_trace_id() -> str:
     """获取或生成当前调用的 trace_id。"""
     if not hasattr(_trace_local, "trace_id"):
         _trace_local.trace_id = str(uuid.uuid4())[:8]
-    return _trace_local.trace_id
+    return str(_trace_local.trace_id)
 
 
 def new_trace() -> str:
     """为新请求生成新的 trace_id。"""
     _trace_local.trace_id = str(uuid.uuid4())[:8]
-    return _trace_local.trace_id
+    return str(_trace_local.trace_id)
 
 
 # ---------------------------------------------------------------------------
@@ -122,13 +122,17 @@ class Metrics:
                 with open(path, encoding="utf-8") as f:
                     if has_fcntl:
                         fcntl.flock(f.fileno(), fcntl.LOCK_SH)
-                    raw = f.read().strip()
-                    if not raw:
-                        # P2-④ 修复: 空文件，视为无历史数据
-                        return
-                    data = json.loads(raw)
-                if has_fcntl:
-                    fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+                    try:
+                        raw = f.read().strip()
+                    finally:
+                        # 解锁必须在文件关闭前完成：对已关闭文件调用 fileno() 会抛
+                        # ValueError，在 POSIX 下会被外层 except 吞掉并跳过指标恢复。
+                        if has_fcntl:
+                            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+                if not raw:
+                    # P2-④ 修复: 空文件，视为无历史数据
+                    return
+                data = json.loads(raw)
                 self.request_count = data.get("requests", 0)
                 self.error_count = data.get("errors", 0)
                 self.llm_call_count = data.get("llm_calls", 0)

@@ -32,7 +32,7 @@ def test_db():
     os.close(fd)
 
     conn = sqlite3.connect(path)
-    conn.executescript(open(PROJECT_ROOT / "schema.sql").read())
+    conn.executescript(open(PROJECT_ROOT / "schema.sql", encoding="utf-8").read())
     conn.commit()
     conn.close()
 

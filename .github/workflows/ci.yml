@@ -92,7 +92,7 @@ jobs:
           TRANSFORMERS_OFFLINE: "1"
           EMBEDDING_LOCAL_ONLY: "1"
         run: |
-          python -m pytest tests/ -q --tb=short \
+          python -m pytest tests/ -q --tb=short -rf \
             --cov=. --cov-report=xml:coverage.xml --cov-fail-under=0
 
       - name: Upload coverage

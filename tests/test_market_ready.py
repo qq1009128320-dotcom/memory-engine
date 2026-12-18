@@ -11,6 +11,7 @@
 
 import asyncio
 import json
+import os
 import sqlite3
 import sys
 import types
@@ -366,6 +367,33 @@ def test_metrics_persist_and_load_use_config_metrics_path(tmp_path, monkeypatch)
     assert restored.error_count == 1
     assert restored.llm_call_count == 1
     assert restored.llm_error_count == 1
+
+
+def test_metrics_load_unlocks_before_closing_file(tmp_path, monkeypatch):
+    """回归（Linux CI）：fcntl 解锁必须在文件关闭前执行，否则恢复逻辑被静默中断。"""
+    metrics_path = tmp_path / ".metrics.json"
+    monkeypatch.setattr(config, "METRICS_PATH", metrics_path)
+
+    metrics = observability.Metrics()
+    metrics.record_request(10.0)
+    metrics.record_error()
+    metrics.persist()
+
+    flock_calls: list[str] = []
+
+    def flock(fd: int, operation: str) -> None:
+        os.fstat(fd)  # 文件已关闭时抛出 OSError，模拟对已关闭文件加解锁失败
+        flock_calls.append(operation)
+
+    fake_fcntl = types.SimpleNamespace(
+        flock=flock, LOCK_SH="LOCK_SH", LOCK_EX="LOCK_EX", LOCK_UN="LOCK_UN"
+    )
+    monkeypatch.setitem(sys.modules, "fcntl", fake_fcntl)
+
+    restored = observability.Metrics()
+    assert restored.request_count == 1
+    assert restored.error_count == 1
+    assert flock_calls == ["LOCK_SH", "LOCK_UN"]
 
 
 # ---------------------------------------------------------------------------

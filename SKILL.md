@@ -65,6 +65,8 @@ metadata:
 
 本文件是旧版 `enterprise-memory` 技能入口的兼容版本，内容已同步至当前 **v2.3.0**。最新平台技能正文与工具参数说明以下方权威文档为准。
 
+> **说明（市场审核/检索注意）**：根目录 `SKILL.md` 仅作为兼容旧名 `enterprise-memory` 的入口，`name` 保持 `enterprise-memory` 以避免破坏旧客户端兼容性。正式市场技能包的源文件在 `platforms/skills/memory-engine/workbuddy/SKILL.md`、`platforms/skills/memory-engine/trae/SKILL.md`、`platforms/skills/memory-engine/qoder/SKILL.md`（`name: memory-engine`）。上架、打包与本地导入请使用平台技能源文件，或先执行 `python scripts/package_skills.py` 生成 `dist/skills/*.zip`，避免市场审核与检索时与本兼容入口混淆。
+
 ## 当前事实
 
 - **版本与工具**：v2.3.0，24 个 MCP 工具；四层记忆为 Memory Tree、偏好记忆、纠错记忆、知识图谱。

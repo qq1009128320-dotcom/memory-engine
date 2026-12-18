@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _distribution_version
 from pathlib import Path
+from typing import TypeGuard
 from urllib.parse import urlsplit, urlunsplit
 
 from dotenv import load_dotenv
@@ -276,7 +277,7 @@ class ConfigValidationError(ValueError):
         super().__init__(error_msg)
 
 
-def _is_finite_number(value: object) -> bool:
+def _is_finite_number(value: object) -> TypeGuard[int | float]:
     """是否有限数值（拒绝 bool、字符串、NaN/Inf）。"""
     return (
         isinstance(value, (int, float))
@@ -541,7 +542,7 @@ def normalize_llm_endpoint(base_url: str | None, endpoint: str | None = None) ->
             final_path = f"{normalized_path}/v1/chat/completions"
     if not final_path.startswith("/"):
         final_path = "/" + final_path
-    return urlunsplit((parsed.scheme, parsed.netloc, final_path, parsed.query, ""))
+    return str(urlunsplit((parsed.scheme, parsed.netloc, final_path, parsed.query, "")))
 
 
 def get_llm_settings(env: Mapping[str, str] | None = None) -> LLMSettings:

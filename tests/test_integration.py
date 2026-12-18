@@ -29,7 +29,7 @@ def engine(monkeypatch, tmp_path):
     os.environ["FAISS_INDEX_PATH"] = str(tmp_path / "test.index")
 
     conn = sqlite3.connect(str(db_path))
-    conn.executescript(open(PROJECT_ROOT / "schema.sql").read())
+    conn.executescript(open(PROJECT_ROOT / "schema.sql", encoding="utf-8").read())
     conn.commit()
     conn.close()
 

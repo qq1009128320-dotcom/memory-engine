@@ -325,7 +325,6 @@ def test_privacy_and_marketplace_are_synced():
     for token in (
         "自定义插件索引",
         "没有官方插件索引",
-        "无官方插件索引",
         "cordis patch",
         "developer preview",
     ):
@@ -413,3 +412,30 @@ def test_active_markdown_local_links_resolve():
             if not candidate.exists():
                 broken.append(f"{md_path.relative_to(ROOT)} -> {target}")
     assert not broken, "Markdown 本地链接失效:\n" + "\n".join(broken)
+
+
+@pytest.mark.parametrize(
+    ("project_config", "example_config"),
+    [
+        (ROOT / ".workbuddy" / "mcp.json", CLIENTS_DIR / "workbuddy-mcp.json"),
+        (ROOT / ".kimi-code" / "mcp.json", CLIENTS_DIR / "kimi-code-mcp.json"),
+        (ROOT / ".qwen" / "settings.json", CLIENTS_DIR / "qwen-settings.json"),
+    ],
+)
+def test_project_level_client_configs_match_examples(project_config: Path, example_config: Path):
+    """仓库内项目级客户端配置须存在、可解析，且 mcpServers.memory-engine 与 examples 样例一致。"""
+    assert project_config.is_file(), f"缺少项目级配置: {project_config.relative_to(ROOT)}"
+    config = json.loads(project_config.read_text(encoding="utf-8"))
+    example = json.loads(example_config.read_text(encoding="utf-8"))
+    assert isinstance(config, dict), f"{project_config.relative_to(ROOT)} 顶层应为 JSON 对象"
+    assert "mcpServers" in config, f"{project_config.relative_to(ROOT)} 缺少 mcpServers"
+    assert "memory-engine" in config["mcpServers"], (
+        f"{project_config.relative_to(ROOT)} 缺少 mcpServers.memory-engine"
+    )
+    server = config["mcpServers"]["memory-engine"]
+    assert server == example["mcpServers"]["memory-engine"], (
+        f"{project_config.relative_to(ROOT)} 与 {example_config.relative_to(ROOT)} 的 "
+        "mcpServers.memory-engine 不一致"
+    )
+    assert server["command"] == "memory-engine"
+    assert server["args"] == ["--transport", "stdio"]

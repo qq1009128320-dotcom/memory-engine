@@ -1,4 +1,7 @@
-.PHONY: help install test lint format clean run build audit check
+.PHONY: help install test lint format clean run build audit check skills verify-market
+
+# 说明：以下目标沿用 POSIX shell / venv 布局（python3、. venv/bin/activate 等），默认在 macOS/Linux 使用。
+# Windows 用户请按 docs/zh/DOMESTIC_CLIENTS.md 直接运行对应的 python 命令（如 python scripts/verify_market_readiness.py）。
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -31,6 +34,12 @@ run:  ## Start MCP server (HTTP, 默认端口 8765)
 
 build:  ## Build wheel into dist/ (wheel only; for sdist+wheel use `python -m build`)
 	. venv/bin/activate && python3 -m pip wheel --no-deps -w dist .
+
+skills:  ## Package platform skills into dist/skills
+	. venv/bin/activate && python3 scripts/package_skills.py
+
+verify-market:  ## Run market readiness verification
+	. venv/bin/activate && python3 scripts/verify_market_readiness.py
 
 audit:  ## Run security audit
 	. venv/bin/activate && pip-audit || echo "Install pip-audit: pip install pip-audit"

@@ -6,17 +6,24 @@
 
 ---
 
-## [Unreleased]
+## [Unreleased] - 计划版本 v2.3.0（插件市场上架准备版，尚未打 tag/发布）
 
-### ✅ 新增
+> 状态说明：v2.3.0 尚未发布（仓库尚无 `v2.3.0` tag、GitHub Release 与 PyPI 包）；文中的日期（2026-12-15 / 2026-12-16）为本地整理与补充日期，不是发布日期。
+
+### ✅ 新增（2026-12-16 补充）
 - **统一多模型 LLM 配置（可选脚本）**：`llm_client.py` 支持 OpenAI 兼容的统一配置，优先级为 **环境变量/`.env` > LLM JSON 配置文件 > provider 预设 > 内置默认值**。`LLM_PROVIDER` 支持预设 `deepseek`（默认）、`openai`、`dashscope`（别名 `qwen`）、`moonshot`（别名 `kimi`）、`zhipu`（别名 `glm`）、`siliconflow`、`openai-compatible`（别名 `custom`/`compatible`，未知 provider 也按此类处理）；新增/统一 `LLM_BASE_URL`、`LLM_ENDPOINT`、`LLM_API_KEY`、`LLM_MODEL`、`LLM_TIMEOUT`、`LLM_MAX_TOKENS`、`LLM_MAX_RETRIES`、`LLM_RETRY_DELAY`、`LLM_CONFIG_FILE`（未指定时自动加载 `<DATA_DIR>/llm-config.json`，JSON 键兼容小写与 `LLM_*` 大写）；兼容旧 `DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL`（旧 Base URL 仅在 `provider=deepseek` 或未显式指定 provider 时生效）。`run_extraction.py`、`summary_tree.py` 已接入；MCP server 本身仍不调用 LLM、无需 LLM API Key。
 - **LLM 配置示例**：新增 `examples/llm/`（`README.md`、`llm-config.deepseek.json`、`llm-config.dashscope.json`、`llm-config.openai-compatible.json`）。
 - **DSH 适配文档与样例**：补充 DeepSeek Harness 端到端接入说明（`npx @deepseek-ai/dsh web`、`$DSH_HOME/profiles/<name>/cordis.patch.yml` / `$DSH_HOME/cordis.patch.yml`、`dsh web --patch`、`mcp__memory__memory_stats` / `mcp__memory__memory_health`）；明确 DSH 为 developer preview、尚未在真实 DSH 环境端到端实测；口径保持“DeepSeek 官方无公开第三方插件市场/官方索引，DSH 仅提供实验性自定义插件索引（用户自建 JSON 索引 URL）”，不宣称官方市场上架。
+- **市场文档与提交材料包**：`docs/zh/DOMESTIC_MARKETPLACE.md` 更新为 2026-12-16 官方规则核对版（现状与材料盘点、零审核入口、渠道卡片、优先执行顺序与本人操作清单）；新增 `docs/zh/DOMESTIC_SUBMISSION_KIT.md`（公共材料、ModelScope 字段建议表与 STDIO 配置、WorkBuddy/Qoder 提交流程与自测报告模板、本地客户端配置与验证、官方来源与核实状态）；`docs/zh/DOMESTIC_CLIENTS.md` 补充官方文档链接、项目级配置对应关系与“本地验证范围与命令”；README 增加提交材料包链接。
+- **项目级客户端配置**：新增 `.workbuddy/mcp.json`、`.kimi-code/mcp.json`、`.qwen/settings.json`（与 `examples/clients/` 对应样例一致），与已有 `.trae/mcp.json`、`.mcp.json` 共同覆盖零审核项目级接入。
+- **本地市场就绪验证脚本**：新增 `scripts/verify_market_readiness.py`（客户端配置解析、技能 ZIP 临时构建校验、stdio MCP 冒烟与 24 工具列表检查，支持 `--skip-stdio`）；`Makefile` 增加 `skills` 与 `verify-market` 目标；`tests/test_domestic_docs.py` 增加项目级客户端配置与样例一致性测试。
 
-### ✅ 修复
+### ✅ 修复（2026-12-16 补充）
+- **mypy 类型修复**：修复 `config.py`、`observability.py`、`memory_server.py` 等模块的类型检查问题（本地已完成，待推送/复跑 CI；不宣称 CI 已通过）。
 - **DSH cordis patch 样例结构**：`examples/clients/deepseek-harness.yaml` 与 `deepseek-harness-http.yaml` 改为官方 cordis patch 的顶层 `- insert:` 包装结构（裸 `- id:` 仅覆盖已有条目）；修正注释中 `memory-engine-mcp` 已上架 PyPI 的误导（当前尚未发布、访问为 404，发布前使用仓库根 `pip install .`）；补充 stdio bridge 环境变量过滤、首次 embedding 约 90MB 与超时提示、两样例共用 `id`/`serverName` 需二选一或改名、HTTP 启动命令与 Bearer header 示例。
 - **配置与文档清理**：移除已不再使用的 `FEISHU_APP_ID` / `FEISHU_APP_SECRET`（仅保留 `FEISHU_ENABLED`）；删除 `migrate_add_faiss_id.py`、`setup.sh`、`sync_all.sh`、`scripts/demo.sh`、`scripts/demo_record.py`、`docs/deploy-key-setup.md`；清理 ChromaDB / `onnxruntime` 残留与死代码；`cron_extract.py` 移除未使用的 `--days` 参数；`scripts/reindex_via_mcp.py` 支持 `--url` / `MCP_URL` 与 `MCP_AUTH_TOKEN`；`scripts/daily_backup.py` 默认使用配置数据目录（`<DATA_DIR>/backups`，可用 `BACKUP_DIR` 覆盖）。
 - **文档与测试同步**：README（中英文）、`PRIVACY.md`、`docs/zh/DOMESTIC_CLIENTS.md`、`docs/zh/DOMESTIC_MARKETPLACE.md`、`docs/en/*`、`docs/windows-deploy-guide.md`、`SKILL.md` 同步统一 LLM 配置、DSH 说明与清理后脚本路径；新增 `tests/test_domestic_docs.py` 回归检查 DSH YAML 结构、`examples/llm/*.json`、文档关键口径与本地链接有效性。
+- **CI 失败摘要输出**：CI 的 pytest 命令增加 `-rf` 失败用例摘要输出，便于定位失败项；当前 CI 仍需推送后复核，不宣称 CI 已通过。
 
 ### 📝 文档与元数据口径更新
 - **项目简介与版本状态**：README（中英文）、`docs/index.md`、`docs/en/BLOG_POST.md` 与 `pyproject.toml` 的 `description` 改为事实化描述（本地优先的四层 MCP 持久记忆、SQLite + FAISS、24 工具、Python 3.10+）；明确仓库当前版本为 v2.3.0（2026-12-15），尚未发布 GitHub Release 与 PyPI，发布前使用本地 `pip install .`；README 的版本徽章改为指向 `CHANGELOG.md`。
@@ -24,11 +31,7 @@
 - **文档口径修正**：测试数量改为不随新增测试过期的表述，并说明 CI 运行完整 pytest 套件（离线 stub/环境变量，不筛子集）；Hermes 示例 MCP server key 统一为 `memory-engine`（旧名 `enterprise-memory` 仍可用）；`CONTRIBUTING.md` 的 lint/mypy/覆盖率/PR 审查说明对齐 CI 与实际维护方式；`docs/index.md` 修复 GitHub Pages 失效相对链接；Windows 部署指南验证脚本增加断言与失败非零退出；`docs/zh/DOMESTIC_MARKETPLACE.md` 注明 CI badge 现状；`.github/ISSUE_TEMPLATE/bug_report.md` 版本示例更新为 v2.3.0。
 - **清理历史审查文档**：删除 `references/production-review-20260529.md`、`reviews/CODE_REVIEW_REPORT.md`、`reviews/production-review-20260530.md` 及对应的测试豁免引用（历史结论已被后续版本取代，活跃文档无断链）。
 
----
-
-## [v2.3.0] - 2026-12-15（插件市场上架准备版）
-
-### ✅ 新增
+### ✅ 新增（上架准备基础项）
 - **stdio 传输与 `memory-engine` CLI**：新增 `main()` 与 console script `memory-engine`，支持 `--transport {stdio,http}`（默认 `http`，可由环境变量 `MCP_TRANSPORT` 设置，缺省 `"http"`）、`--host`、`--port`。HTTP 仍为默认：`memory-engine` 或 `python memory_server.py` 启动 Streamable HTTP，默认 `http://127.0.0.1:8765/mcp`（`MCP_SERVER_HOST`/`MCP_SERVER_PORT` 可改）。stdio 模式显式 `memory-engine --transport stdio` 或 `MCP_TRANSPORT=stdio`：不启用 PID 单实例锁、禁用 FastMCP banner、stdout 仅协议输出、日志走 stderr。
 - **可选 HTTP Bearer 鉴权**：设置 `MCP_AUTH_TOKEN` 后 HTTP 请求需携带 `Authorization: Bearer <token>`（建议至少 32 字符随机令牌；非回环绑定且无 token 时启动告警；stdio 模式不使用该令牌）。
 - **24 工具与 annotations**：全部 24 个 `@mcp.tool` 补充 tool annotations（`title`、`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint=False`）；补全 `memory_reindex_status`、`memory_tree_delete`、`error_delete` 等工具文档。
@@ -42,17 +45,18 @@
 - **技能打包脚本与测试**：新增 `scripts/package_skills.py`（仅标准库；校验 frontmatter 与体积上限，确定性 ZIP 输出到 `dist/skills/`：`memory-engine-workbuddy-skill-2.3.0.zip` 内含 `memory-engine/SKILL.md`，Trae/Qoder 为顶层 `SKILL.md`）；新增 `tests/test_skills_packaging.py` 覆盖 zip 名称/内部路径/大小限制/frontmatter 必填字段/三平台正文与 `.trae` 同步/24 工具名一致性。
 - **国内文档精确化**：移除未证实的 WorkBuddy 旧路径变体；`DOMESTIC_CLIENTS.md` 新增“平台技能包”章节（三端导入方法与 zip 结构）、补充 PID 精确规则（`MEMORY_PID_FILE` > `PID_FILE` > `<DATA_DIR>/.memory_server.pid`，相对路径保持当前工作目录语义）、明确 PyPI `memory-engine-mcp` 尚未发布（404）前以本地 `pip install .` 为主路径；`DOMESTIC_MARKETPLACE.md` 对齐 ModelScope 已核实字段（GitHub 仓库已确认 public、仅本地可用且跳过自动部署检测、图标必填但尺寸/格式未确认、PyPI 发布对仅本地可用可选但 uvx 依赖发布）、Qoder 插件不纳入首批原因与 Qoder/WorkBuddy 技能第二批计划、Trae 技能规范与无公开提交入口；`examples/clients/workbuddy-mcp.json` 增加 `"type": "stdio"`。
 
-### ✅ 修复
+### ✅ 修复（上架准备基础项）
 - 修复 wheel 缺少 `schema.sql` 导致安装后无法初始化数据库的问题。
 - 修复 Windows 下 UTF-8 编码相关问题。
 - 依赖范围、CI 与打包配置修复（v2.3.0 统一版本，最新依赖范围见 `pyproject.toml`）。
 - 文档纠偏：工具数 22→24、修正 stdio/HTTP 启动与客户端配置示例、移除或标注未实现的 Heavy 层（Milvus/PostgreSQL/Redis）宣传、修正“数据不出网”等绝对化表述、测试数量改为不随新增测试过期的表述。
 
-### ✅ 变更与说明
+### ✅ 变更与说明（上架准备基础项）
 - 默认传输仍为 HTTP（Streamable HTTP，`http://127.0.0.1:8765/mcp`），保持与旧版兼容；stdio 为显式启用。
 - 安装态默认数据目录迁移至系统用户数据目录（可用 `MEMORY_HOME` 覆盖）；源码检出与 Docker 布局保持项目目录不变。
 - 底层数据表为 `memory_tree_chunks`；FAISS 使用 `IndexFlatL2`。
 - `deploy.sh` 的 `VERSION` 与 `scripts/demo_showcase.py` 展示版本统一为 `2.3.0`。
+- **配置与 Makefile 补充**：`.env.example` 等配置同步统一多模型 LLM 变量与说明；`Makefile` 增加 `skills`、`verify-market` 目标。
 
 ---
 

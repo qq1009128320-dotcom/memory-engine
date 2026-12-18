@@ -1,11 +1,14 @@
 # 国内客户端接入指南（Memory Engine）
 
-> 适用版本：v2.3.0（2026-12-15）  
-> PyPI 发行名：`memory-engine-mcp`（安装后命令仍为 `memory-engine`；截至 2026-12-15 尚未发布到 PyPI，访问为 404，发布前请使用本地安装 `pip install .`）  
-> 仓库：<https://github.com/qq1009128320-dotcom/memory-engine>  
-> 调研时间：2026-12-15（2026-12-16 补充 DSH cordis patch `- insert:` 结构与端到端说明）。客户端版本迭代较快，文中标注“未确认 / 以客户端实际版本为准 / 待实测”的路径与规则，请先在你本机的客户端中确认后再操作。
+> 适用版本：v2.3.0（2026-12-15）
+>
+> PyPI 发行名：`memory-engine-mcp`（安装后命令仍为 `memory-engine`；截至 2026-12-16 尚未发布到 PyPI，访问为 404，发布前请使用本地安装 `pip install .`）
+>
+> 仓库：<https://github.com/qq1009128320-dotcom/memory-engine>
+>
+> 调研时间：2026-12-15（2026-12-16 补充 DSH cordis patch `- insert:` 结构与端到端说明、官方文档链接、项目级配置对应关系与本地验证范围）。客户端版本迭代较快，文中标注“未确认 / 以客户端实际版本为准 / 待实测”的路径与规则，请先在你本机的客户端中确认后再操作。
 
-本指南面向国内常用 MCP 客户端与平台（Trae CN、Qoder CN、WorkBuddy、CodeBuddy、Kimi Code、Qwen Code、豆包工作、DeepSeek Harness），提供可直接复制的配置、安装与排障步骤。配置样例集中在 [`examples/clients/`](../../examples/clients/)，仓库根目录也已提供 `.trae/mcp.json` 与 `.mcp.json` 供项目级接入；三平台技能包（WorkBuddy / Trae / Qoder）说明见第 4 节。
+本指南面向国内常用 MCP 客户端与平台（Trae CN、Qoder CN、WorkBuddy、CodeBuddy、Kimi Code、Qwen Code、豆包工作、DeepSeek Harness），提供可直接复制的配置、安装与排障步骤。配置样例集中在 [`examples/clients/`](../../examples/clients/)，仓库根目录已提供项目级配置 `.trae/mcp.json`、`.mcp.json`、`.workbuddy/mcp.json`、`.kimi-code/mcp.json`、`.qwen/settings.json`（与对应样例的对应关系见 1.1 节）；三平台技能包（WorkBuddy / Trae / Qoder）说明见第 4 节；上架提交材料包见 [`DOMESTIC_SUBMISSION_KIT.md`](DOMESTIC_SUBMISSION_KIT.md)。
 
 ---
 
@@ -24,6 +27,25 @@
 | ModelScope MCP 广场 | 广场展示/发现页（“仅本地可用”托管类型） | 按页面提示 | 本地（以页面说明为准） | 首批公开可发现入口；上架见 [DOMESTIC_MARKETPLACE.md](DOMESTIC_MARKETPLACE.md) |
 
 > 说明：上表中的“首批零审核”指在这些客户端里通过本地配置文件接入 MCP 服务不需要向平台提交插件/连接器审核；但若要通过 Qoder 开放平台、WorkBuddy 开放平台等渠道上架插件/技能/连接器，需要单独的账号认证与人工审核，见 [DOMESTIC_MARKETPLACE.md](DOMESTIC_MARKETPLACE.md)。
+
+### 1.1 项目级配置与官方入口 / 文档
+
+仓库根目录新增/已有的项目级配置文件与 [`examples/clients/`](../../examples/clients/) 样例对应关系如下（新增的 `.workbuddy/mcp.json`、`.kimi-code/mcp.json`、`.qwen/settings.json` 与对应样例 `mcpServers.memory-engine` 内容一致）：
+
+| 客户端 | 项目级配置文件 | 对应样例 | 官方入口 / 文档 |
+|---|---|---|---|
+| Trae CN | `.trae/mcp.json`（另有项目技能 `.trae/skills/memory-engine/SKILL.md`） | [`trae.mcp.json`](../../examples/clients/trae.mcp.json) | <https://www.trae.cn/> · <https://docs.trae.ai/> |
+| Qoder CN | `.mcp.json` | [`qoder-mcp.json`](../../examples/clients/qoder-mcp.json) | <https://docs.qoder.cn/developers/quickstart> · <https://open.qoder.cn> |
+| WorkBuddy（腾讯） | `.workbuddy/mcp.json` | [`workbuddy-mcp.json`](../../examples/clients/workbuddy-mcp.json) | <https://www.workbuddy.cn/> · <https://open.workbuddy.cn/> |
+| CodeBuddy（腾讯） | `.mcp.json` | [`codebuddy-mcp.json`](../../examples/clients/codebuddy-mcp.json) | <https://www.codebuddy.cn/> |
+| Kimi Code | `.kimi-code/mcp.json` | [`kimi-code-mcp.json`](../../examples/clients/kimi-code-mcp.json) | <https://www.kimi.com/code/> · <https://www.kimi.com/code/docs/> |
+| Qwen Code | `.qwen/settings.json` | [`qwen-settings.json`](../../examples/clients/qwen-settings.json) | <https://www.alibabacloud.com/help/zh/model-studio/qwen-code> · <https://github.com/QwenLM/qwen-code> |
+| 豆包工作 | 无项目级文件（UI 添加自定义插件 STDIO） | [`examples/clients/`](../../examples/clients/) 通用 stdio JSON | <https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins> |
+| DeepSeek Harness（DSH） | 无项目级 mcp.json（使用 cordis patch YAML） | [`deepseek-harness.yaml`](../../examples/clients/deepseek-harness.yaml) · [`deepseek-harness-http.yaml`](../../examples/clients/deepseek-harness-http.yaml) | <https://github.com/deepseek-ai/deepseek-harness> |
+
+> 说明：以上官方入口/文档链接为 2026-12-16 核对结果，平台文档可能更新；标注“未确认”的路径与规则（如 Trae 全局 MCP 路径、CodeBuddy 用户级路径版本差异、Qoder 本地技能导入入口）仍以客户端实际版本为准，详见第 8 节。
+>
+> 维护提示：仓库根项目级配置（`.workbuddy/mcp.json`、`.kimi-code/mcp.json`、`.qwen/settings.json`）与 `examples/clients/` 对应样例由测试强制保持一致，修改样例时需同步更新。
 
 ---
 
@@ -210,6 +232,8 @@ LLM_MODEL=qwen2.5:7b
 
 ### 3.1 Trae CN
 
+**官方入口/文档**：<https://www.trae.cn/> · <https://docs.trae.ai/>（项目级 MCP 与技能规范来自官方摘要；全局 MCP 路径仍未确认）。
+
 **配置文件**：项目级 `.trae/mcp.json`（放在项目根目录；本仓库根目录已提供该文件，克隆后即可被识别）。也可在 Trae 的 **设置 > MCP** 中手动粘贴 JSON。**全局（用户级）配置文件路径未确认**，请以你所用 Trae CN 版本的实际设置页/文档为准，不要假设固定路径。
 
 **步骤**：
@@ -240,6 +264,8 @@ LLM_MODEL=qwen2.5:7b
 
 ### 3.2 Qoder CN
 
+**官方入口/文档**：<https://docs.qoder.cn/developers/quickstart>（国内文档） · 发布中心 <https://open.qoder.cn>。
+
 **配置文件**：
 
 - 用户级：`~/.qoder-cn/mcp.json`（Windows：`%USERPROFILE%\.qoder-cn\mcp.json`）
@@ -269,6 +295,8 @@ qoder mcp add memory-engine -t stdio -s user -- memory-engine --transport stdio
 **说明**：Qoder 开放平台的技能走发布中心（open.qoder.cn）提交审核，属第二批；插件形态不建议首批投入（官方要求依赖随包交付且 ZIP ≤20MB、无 Python runtime 变量，本项目 Python 重依赖无法打包）；连接器要求企业认证 + HTTPS + OAuth，本项目首批不做，详见 [DOMESTIC_MARKETPLACE.md](DOMESTIC_MARKETPLACE.md)。本地通过用户级/项目级配置接入属于零审核路径。
 
 ### 3.3 WorkBuddy（腾讯）
+
+**官方入口/文档**：<https://www.workbuddy.cn/> · 开放平台 <https://open.workbuddy.cn/>。
 
 **配置文件**：
 
@@ -301,6 +329,8 @@ qoder mcp add memory-engine -t stdio -s user -- memory-engine --transport stdio
 
 ### 3.4 CodeBuddy（腾讯）
 
+**官方入口/文档**：<https://www.codebuddy.cn/>。
+
 **配置文件**：
 
 - 项目级：项目根目录 `.mcp.json`（本仓库根目录已提供）
@@ -325,6 +355,8 @@ qoder mcp add memory-engine -t stdio -s user -- memory-engine --transport stdio
 
 ### 3.5 Kimi Code
 
+**官方入口/文档**：<https://www.kimi.com/code/> · <https://www.kimi.com/code/docs/>。
+
 **配置文件**：
 
 - 用户级：`~/.kimi-code/mcp.json`
@@ -347,6 +379,8 @@ qoder mcp add memory-engine -t stdio -s user -- memory-engine --transport stdio
 
 ### 3.6 Qwen Code
 
+**官方入口/文档**：<https://www.alibabacloud.com/help/zh/model-studio/qwen-code> · <https://github.com/QwenLM/qwen-code>。
+
 **配置文件**：
 
 - 用户级：`~/.qwen/settings.json`
@@ -368,6 +402,8 @@ qoder mcp add memory-engine -t stdio -s user -- memory-engine --transport stdio
 **步骤**：保存 → 重启 Qwen Code → 调用 `memory_stats` / `memory_health` 验证。
 
 ### 3.7 豆包工作
+
+**官方入口/文档**：<https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins>（插件帮助）；豆包开放平台插件说明 <https://open.doubao.com/document/plugin-docs-center/getting-started/what-is-plugin>。
 
 豆包工作当前通过界面添加自定义插件/MCP 服务，**以客户端实际版本的 UI 文案为准**：
 
@@ -393,6 +429,8 @@ qoder mcp add memory-engine -t stdio -s user -- memory-engine --transport stdio
 5. 保存并启用，随后调用 `memory_stats` / `memory_health` 验证。
 
 ### 3.8 DeepSeek Harness（DSH）
+
+**官方入口/文档**：<https://github.com/deepseek-ai/deepseek-harness>（官方开源仓库，developer preview）。
 
 **事实边界（2026-12-15/16 调研）**：
 
@@ -595,6 +633,32 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 4. **可选冒烟测试**：让 Agent 调用 `memory_tree_ingest` 写入一小段测试文本 → `memory_search` 搜索相关内容 → `memory_tree_delete` 删除测试记录。首次调用若触发模型下载，可能等待较久。
 5. **查看日志**：stdio 模式日志在 stderr；可设置环境变量 `LOG_LEVEL=DEBUG`（以及可选 `LOG_FILE`）排查。stdout 仅用于 MCP 协议，**不要**在启动脚本中向 stdout 打印任何内容。
 
+### 本地验证范围与命令
+
+本地自动化校验可重复执行（不写入仓库文件，临时目录自动清理；不替代客户端 UI 实测）。运行校验脚本前先安装 dev 依赖：`pip install -r requirements-dev.txt`（解析 YAML 需要 PyYAML，Python 3.10 还需 tomli；也可至少执行 `pip install PyYAML`）。
+
+```bash
+# 0) 首次运行前安装 dev 依赖（verify_market_readiness.py 解析 YAML 需要 PyYAML，Python 3.10 还需 tomli）
+pip install -r requirements-dev.txt
+
+# 1) 生成技能 ZIP（dist/ 被 .gitignore 忽略，干净克隆后必须先执行）
+python scripts/package_skills.py
+
+# 2) 本地市场就绪校验：客户端配置解析、技能 ZIP 临时构建校验、stdio 冒烟与 24 工具检查
+python scripts/verify_market_readiness.py
+# 可选跳过 stdio 冒烟：
+python scripts/verify_market_readiness.py --skip-stdio
+
+# 3) 文档与技能打包回归测试
+python -m pytest tests/test_domestic_docs.py tests/test_skills_packaging.py -q
+```
+
+**验证范围与边界**：
+
+- 本地自动化结构校验通过（配置 JSON/YAML 可解析、`.workbuddy/mcp.json` / `.kimi-code/mcp.json` / `.qwen/settings.json` 与 `examples/clients/` 样例一致、技能 ZIP 名称/内部路径/frontmatter/体积校验、stdio MCP 冒烟与 24 工具列表）**不等同于已在客户端 UI 实测**。
+- 仍需用户在本机客户端 UI 中导入配置/技能、点击 **Trust**（如 WorkBuddy）、重启客户端后实测 `memory_stats` / `memory_health`（DSH 为 `mcp__memory__memory_stats` / `mcp__memory__memory_health`），并保存客户端版本、配置路径与脱敏截图。
+- 当前仓库不宣称已在任何客户端 UI 完成实测；CI 状态：本地 mypy 修复已完成待推送/复跑，仍需推送后复核 CI（不宣称 CI 已通过）。
+
 ---
 
 ## 7. 排障
@@ -643,6 +707,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 - [Trae 项目技能 .trae/skills/memory-engine/SKILL.md](../../.trae/skills/memory-engine/SKILL.md)
 - [技能打包脚本 scripts/package_skills.py](../../scripts/package_skills.py)
 - [国内市场上架与提交清单](DOMESTIC_MARKETPLACE.md)
+- [国内平台提交材料包](DOMESTIC_SUBMISSION_KIT.md)
 - [配置样例目录 examples/clients/](../../examples/clients/)
 - [LLM JSON 配置示例 examples/llm/](../../examples/llm/README.md)
 - [English Quick Start](../en/QUICKSTART.md)

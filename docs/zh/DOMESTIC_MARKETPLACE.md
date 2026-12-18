@@ -1,230 +1,195 @@
-# 国内市场上架与提交清单（Memory Engine）
+# 国内市场上架计划与待办清单（Memory Engine）
 
-> 适用版本：v2.3.0（2026-12-15）  
-> 仓库：<https://github.com/qq1009128320-dotcom/memory-engine>（已确认 public，可匿名访问）  
-> PyPI 发行名：`memory-engine-mcp`（安装后命令为 `memory-engine`；原 `memory-engine` 已被第三方占用）。**截至 2026-12-15，`memory-engine-mcp` 在 PyPI 尚未发布（访问为 404）**，发布前请以本地 `pip install .` 为主路径。  
-> 调研时间：2026-12-15。平台规则与审核门槛可能变化，**所有上架/提交以对应平台页面实际要求为准**。
+> 文档性质：可执行的上架计划与待办清单（2026-12-16 官方规则核对版）
+>
+> 适用版本：v2.3.0（`pyproject.toml` 版本 `2.3.0`，背景整理日期 2026-12-15，非发布日期）
+>
+> **2026-12-18 补充核查**：逐项阻塞项、渠道核实级别、本地校验记录与完整待办清单以 [DOMESTIC_LAUNCH_CHECKLIST.md](DOMESTIC_LAUNCH_CHECKLIST.md) 为准（截至 2026-12-18 仍未认证、未提交、未审核、未发布；本文原有核查日期为 2026-12-16，未逐条改写）。
+>
+> 仓库：<https://github.com/qq1009128320-dotcom/memory-engine>（已确认 public、可匿名访问；截至 2026-12-16 尚未创建 GitHub Release 与 `v2.3.0` tag）
+>
+> PyPI 发行名：`memory-engine-mcp`（安装后命令为 `memory-engine`；原 `memory-engine` 已被第三方占用）。**截至 2026-12-16，`memory-engine-mcp` 在 PyPI 尚未发布（访问为 404）**，发布前以本地 `pip install .` 为主路径。
+>
+> CI 状态：当前 CI 仍为失败（本地 mypy 类型修复已完成待推送/复跑，**仍需推送后复核 CI**）。本文不宣称 CI 已通过。
+>
+> 核查日期：2026-12-16（2026-12-18 补充见上）。平台规则、字段、审核门槛与时长可能变化，**所有规则与上架/提交要求均以平台实际页面为准**（本文公开页核对仅供参考）。
 
-> **重要：以下所有账号登录、实名/企业认证、Token 配置与点击“提交/发布”的操作，必须由项目维护者本人使用自己的账号完成，助手无法代替登录或提交。**
+> **重要：以下所有账号登录、实名/企业认证、Token 配置与点击“提交/发布”的操作，必须由项目维护者本人使用自己的账号完成，助手无法代替登录或提交。截至本文核查日期，尚未完成任何平台的认证、提交、审核或发布，也未发布 PyPI 包或创建 GitHub Release。**
 
-本清单分为：分批计划（Batch 0 / 1 / 2）、首批 ModelScope MCP 广场上架材料与步骤、第二批需账号/审核渠道、暂缓渠道与原因、账号/决策事项、发布后验证与发现清单。
+本清单结构：1 现状总览与材料盘点 → 2 无需审核、可立即推进的入口 → 3 需账号认证或人工审核的渠道卡片 → 4 优先执行顺序与验证方式 → 5 需用户本人操作清单 → 6 官方来源与核实状态。
 
 ---
 
-## 1. 分批计划（Batch 0 / 1 / 2）
+## 1. 现状总览与材料盘点
 
-| 批次 | 范围 | 前置条件 / 阻塞 | 状态 |
-|---|---|---|---|
-| **Batch 0：立即可用（零审核）** | 本地 MCP 配置接入（Trae CN、Qoder CN、WorkBuddy、CodeBuddy 等）；仓库分发三平台技能文件 `platforms/skills/memory-engine/{workbuddy,trae,qoder}/SKILL.md` 与 Trae 项目技能 `.trae/skills/memory-engine/SKILL.md`；`python scripts/package_skills.py` 生成 `dist/skills/*.zip`；WorkBuddy 本地【上传技能】导入 ZIP；Trae 在 设置 > 技能与命令 上传单个 `SKILL.md`/zip 或使用项目技能 | 无需平台账号与审核；用户需先本地安装 `pip install .` 并配置 `memory-engine --transport stdio` | 已有可交付物；待本机实测记录 |
-| **Batch 1：首批公开发现** | ModelScope MCP 广场（托管类型“仅本地可用”）；PyPI 发布 `memory-engine-mcp` 2.3.0；GitHub 仓库保持 public | ModelScope：维护者本人登录提交，是否实名、图标尺寸/格式与审核周期以页面为准；PyPI：维护者账号 + API Token/Trusted Publishing（当前 404 未发布；发布是 uvx 指引的前置条件，对 ModelScope“仅本地可用”托管类型为可选项） | GitHub public 已确认；ModelScope 与 PyPI 待维护者执行 |
-| **Batch 2：需认证/审核渠道** | WorkBuddy 开放平台 Skill 上架；Qoder 开放平台技能（发布中心 open.qoder.cn）；Trae MCP 市场（无公开第三方提交入口，待确认）；CodeBuddy 插件后续评估；Qoder 插件/连接器**不纳入**；其他暂缓渠道 | WorkBuddy：个人实名/企业认证；Qoder 技能：发布者认证/实名 + 自测报告/审核（审核周期未确认）；其他规则以平台页面为准 | 待账号/认证与审核；Qoder 插件/连接器明确不做 |
+### 1.1 已有材料（仓库内可交付物）
 
----
-
-## 2. 首批：ModelScope MCP 广场（魔搭）
-
-ModelScope MCP 广场支持自助创建 MCP 服务，是首批公开可发现的入口。本项目的 MCP 服务为本地 stdio/本地 HTTP 运行，数据存本机 SQLite/FAISS，因此托管类型应选择 **“仅本地可用”**（平台会跳过自动部署检测）。GitHub 仓库已确认 public（<https://github.com/qq1009128320-dotcom/memory-engine>）。
-
-### 2.1 可直接复制的基础信息
-
-| 字段 | 建议填写内容 | 说明 |
+| 类别 | 内容 | 路径 / 说明 |
 |---|---|---|
-| GitHub 地址 | `https://github.com/qq1009128320-dotcom/memory-engine` | 已确认仓库为 public；根目录 README 需包含使用指引与 MCP 配置（当前 README 已包含） |
-| 英文名（`owner_name` / `mcp_server_name`） | `qq1009128320-dotcom/memory-engine` | 按 `owner/name` 格式填写；若页面拆分字段或要求其它唯一标识格式，以表单校验提示为准 |
-| 展示名称 | `Memory Engine` | 简洁英文品牌名 |
-| 所有者 | 维护者的 ModelScope 账号 / 组织 | 以页面实际选项为准 |
-| 是否公开 | **公开** | 页面仅提供公开选项 |
-| 中文描述 | 见下方文案 | 约 30–100 字，吸引人且准确 |
-| 英文描述 | 见下方文案 | 一句话/短段 |
-| 分类/标签建议 | 记忆、知识管理、开发工具、MCP（另有页面可选项时按需选择） | 标签可加：`mcp`、`agent-memory`、`memory`、`faiss`、`knowledge-graph`、`sqlite`、`local-first` |
-| 托管类型 | **仅本地可用**（跳过自动部署检测） | 原因见 2.2；不选择“可托管部署” |
-| 服务图标 | **必填**；使用仓库 `assets/icon.png`（512×512 PNG，另有 `assets/icon.svg` 源文件） | 平台要求的图标尺寸/格式未确认，以上传页校验为准 |
-| 传输方式 | 本地 stdio（客户端本地拉起 `memory-engine --transport stdio`）；也支持本地 HTTP | 以页面字段为准 |
-| 开源协议 | MIT | 见 `LICENSE` |
+| 文档 | 中英文 README 国内章节、国内客户端接入指南、上架清单、平台提交材料包、隐私/安全/许可、更新日志 | [README.md](../../README.md)、[docs/zh/DOMESTIC_CLIENTS.md](DOMESTIC_CLIENTS.md)、[docs/zh/DOMESTIC_MARKETPLACE.md](DOMESTIC_MARKETPLACE.md)、[docs/zh/DOMESTIC_SUBMISSION_KIT.md](DOMESTIC_SUBMISSION_KIT.md)、[PRIVACY.md](../../PRIVACY.md)、[SECURITY.md](../../SECURITY.md)、[LICENSE](../../LICENSE)、[CHANGELOG.md](../../CHANGELOG.md) |
+| 三平台技能源文件 | WorkBuddy / Trae / Qoder 技能源文件与 Trae 项目技能 | `platforms/skills/memory-engine/{workbuddy,trae,qoder}/SKILL.md`、`.trae/skills/memory-engine/SKILL.md`、[platforms/skills/memory-engine/](../../platforms/skills/memory-engine/) |
+| 技能 ZIP 生成路径 | 打包脚本（仅标准库、确定性 ZIP） | `python scripts/package_skills.py` → `dist/skills/memory-engine-workbuddy-skill-2.3.0.zip`、`dist/skills/memory-engine-trae-skill-2.3.0.zip`、`dist/skills/memory-engine-qoder-skill-2.3.0.zip`（`dist/` 被 `.gitignore` 忽略，干净克隆需先执行脚本生成，不纳入版本库） |
+| 客户端样例配置 | `examples/clients/*.json`（含 `workbuddy-mcp.json` 的 `"type": "stdio"`）、DSH cordis patch YAML 样例 | [examples/clients/](../../examples/clients/)、[deepseek-harness.yaml](../../examples/clients/deepseek-harness.yaml)、[deepseek-harness-http.yaml](../../examples/clients/deepseek-harness-http.yaml) |
+| 项目级客户端配置 | Trae / Qoder / CodeBuddy / WorkBuddy / Kimi Code / Qwen Code 的项目级配置文件 | [`.trae/mcp.json`](../../.trae/mcp.json)、[`.mcp.json`](../../.mcp.json)、[`.workbuddy/mcp.json`](../../.workbuddy/mcp.json)、[`.kimi-code/mcp.json`](../../.kimi-code/mcp.json)、[`.qwen/settings.json`](../../.qwen/settings.json) |
+| 图标与演示素材 | 服务图标 512×512 PNG、SVG 源文件、演示 GIF | [assets/icon.png](../../assets/icon.png)、assets/icon.svg、[assets/demo.gif](../../assets/demo.gif) |
+| 隐私 / 安全 / 许可 | 本地存储、无遥测、可选脚本外部出口说明；MIT 许可 | [PRIVACY.md](../../PRIVACY.md)、[SECURITY.md](../../SECURITY.md)、[LICENSE](../../LICENSE) |
+| 上架文案 | 中英文描述、标签建议、可直接复制字段表 | 见 [DOMESTIC_SUBMISSION_KIT.md](DOMESTIC_SUBMISSION_KIT.md) |
+| 本地验证脚本与测试 | 市场就绪本地校验脚本；文档与技能打包回归测试 | `scripts/verify_market_readiness.py`、[tests/test_domestic_docs.py](../../tests/test_domestic_docs.py)、[tests/test_skills_packaging.py](../../tests/test_skills_packaging.py) |
 
-**中文描述（可直接复制）**：
+### 1.2 缺失材料 / 待补项
 
-> 为 AI Agent 提供四层持久记忆的本地优先 MCP 服务：记忆树向量检索、偏好学习、纠错记忆与知识图谱；SQLite + FAISS 本地存储，24 个工具，支持 stdio/HTTP。
-
-**英文描述（可直接复制）**：
-
-> Local-first MCP server that gives AI agents four-layer persistent memory: a FAISS-backed memory tree, learned preferences, error memory, and a knowledge graph — 24 tools over stdio and Streamable HTTP, stored locally with SQLite + FAISS.
-
-### 2.2 为什么托管类型选“仅本地可用”
-
-- 数据（`memory.db`、`faiss.index` 等）仅存储在本机用户数据目录，MCP server 不依赖外部数据库，也不调用外部 LLM/API（仅首次 embedding 时下载模型，可离线禁用）。
-- `memory-engine` 典型使用方式是客户端通过 stdio 在本地拉起子进程，或用户在本机启动 `http://127.0.0.1:8765/mcp`；仓库不提供云端托管实例。
-- 因此不适用平台自动托管部署（云端无法访问用户本地记忆数据），选“仅本地可用”后平台会跳过自动部署检测；这也与产品“本地优先、无遥测”的隐私定位一致，避免误导用户以为数据会被上传到云端。
-- 对“仅本地可用”类型，PyPI 发布不是强制前置条件；但文档中的 `pip install memory-engine-mcp` / `uvx --from memory-engine-mcp` 指引依赖发布。当前 `memory-engine-mcp` 仍为 404 未发布，发布前所有文档以本地 `pip install .`（安装后 command=`memory-engine`）为主路径，配置样例主路径保持 `memory-engine --transport stdio`。
-
-### 2.3 前置条件
-
-- [ ] GitHub 仓库为 **public**，可匿名访问（已确认：<https://github.com/qq1009128320-dotcom/memory-engine>）；README 渲染与安装/配置/隐私政策链接复核：截至 2026-12-16 CI badge 为 failing，待 CI 修复后复核。
-- [ ] 仓库根 README 含使用指引与 MCP 配置片段（当前已包含，提交前复核）。
-- [ ] 仓库包含国内接入文档与配置样例：`docs/zh/DOMESTIC_CLIENTS.md`、`docs/zh/DOMESTIC_MARKETPLACE.md`、`examples/clients/`、根目录 `.trae/mcp.json` 与 `.mcp.json`。
-- [ ] 平台技能包与本地可发现文件：`platforms/skills/memory-engine/{workbuddy,trae,qoder}/SKILL.md`、`.trae/skills/memory-engine/SKILL.md`、`scripts/package_skills.py`（生成的 `dist/skills/*.zip` 可本地导入 WorkBuddy/Trae）。
-- [ ] `PRIVACY.md`、`SECURITY.md`、`CHANGELOG.md`、`LICENSE` 可访问且内容与版本一致（v2.3.0）。
-- [ ] PyPI 发布为**可选**（“仅本地可用”不强制）：当前 `memory-engine-mcp` 仍为 404 未发布；发布前以本地 `pip install .` 为主路径（安装后 command=`memory-engine`），发布后再使用 `pip install memory-engine-mcp` 与 `uvx --from memory-engine-mcp memory-engine --transport stdio`。注意**不要**发布到已被第三方占用的 `memory-engine`。
-- [ ] `examples/clients/` 中 JSON 均可解析、与文档一致（`workbuddy-mcp.json` 含 `"type": "stdio"`）。
-- [ ] 图标文件 `assets/icon.png` 有效；ModelScope 服务图标为必填项，尺寸/格式要求以页面校验为准（尺寸未确认）。
-
-### 2.4 提交步骤（维护者本人登录操作）
-
-1. 使用你的账号登录 ModelScope（<https://modelscope.cn/>）。
-2. 进入 **MCP 广场**，找到 **创建 MCP 服务** 入口。
-3. 按表单填写：
-   - GitHub 地址：`https://github.com/qq1009128320-dotcom/memory-engine`
-   - 英文名（`owner_name` / `mcp_server_name`）：`qq1009128320-dotcom/memory-engine`
-   - 展示名称：`Memory Engine`
-   - 所有者：你的账号 / 组织
-   - 中文描述、英文描述（复制 2.1 文案）
-   - 是否公开：公开（页面仅公开选项）
-   - 分类/标签：记忆 / 知识管理 / 开发工具 / MCP
-   - 托管类型：**仅本地可用**（平台跳过自动部署检测）
-   - 服务图标：上传 `assets/icon.png`（必填；尺寸/格式以页面校验为准）
-4. 检查预览信息无误后提交，等待平台审核。
-5. 审核通过后，在 MCP 广场列表页/搜索框搜索 `Memory Engine`、`memory-engine` 或仓库标识，确认条目公开可见、图标与文案正确、链接可跳转。
-6. 记录实际审核结果与任何页面反馈；若页面要求补充材料（如实名信息、协议确认），按页面提示由维护者本人完成。
-
-### 2.5 提交前检查清单
-
-- [ ] README 与安装文档将本地安装 `pip install .` 作为当前主路径（安装后命令 `memory-engine`），并明确“PyPI 尚未发布（404）；发布后使用 `pip install memory-engine-mcp` / uvx”，同时明确“勿安装旧名 `memory-engine`”。
-- [ ] README/文档中包含可直接复制的 stdio JSON 配置与 HTTP `url` 配置。
-- [ ] 有隐私政策链接（`PRIVACY.md`）与安全说明（`SECURITY.md`），且与实现一致（本地存储、无遥测、首次模型下载说明）。
-- [ ] 版本号统一为 `2.3.0`（README、CHANGELOG、配置文档一致；三平台 SKILL.md 与 `deploy.sh` 版本一致）。
-- [ ] 仓库 URL 可访问、无 404；上传图标文件有效（平台尺寸/格式要求以上传页为准）。
-- [ ] 工具数量表述为 24 个，与实际注册一致。
-- [ ] 中文文档链接可达：`docs/zh/DOMESTIC_CLIENTS.md`、`docs/zh/DOMESTIC_MARKETPLACE.md`。
-- [ ] 标签/分类不夸大（不写未实现的 Heavy 部署、云托管等）。
-
-### 2.6 未确认点（以页面实际为准）
-
-- **服务图标尺寸/格式**：创建表单将服务图标标为必填，但平台要求的尺寸、格式、大小上限未确认，以上传页校验提示为准（仓库已准备 512×512 PNG 与 SVG 源文件）。
-- **是否要求实名认证**：截至 2026-12-15 未确认 ModelScope 创建 MCP 服务是否强制个人实名或组织认证；以页面提示/审核反馈为准。
-- **审核周期**：未确认具体时长，以提交后页面状态与通知为准。
-- **英文名字段**：页面字段为 `owner_name` / `mcp_server_name`（或等效拆分），格式以表单校验提示为准。
-- **是否需要 MCP 自检/协议校验报告**：未确认；如平台要求，可补充本地 stdio/HTTP 冒烟测试记录。
-- **是否要求额外托管说明**：本项目选择“仅本地可用”，若表单要求填写安装/启动命令，使用本地安装 `pip install .` 后的 `memory-engine --transport stdio`（PyPI 发布后可用 `pip install memory-engine-mcp` 或 `uvx --from memory-engine-mcp memory-engine --transport stdio`），详见 `docs/zh/DOMESTIC_CLIENTS.md`。
-- **PyPI 现状**：`memory-engine-mcp` 截至 2026-12-15 仍为 404（未发布）；发布对“仅本地可用”托管类型是可选项，但 uvx 指引依赖发布。
-
-### 2.7 首批其他可发现入口（无需审核）
-
-- 仓库根目录已提供 `.trae/mcp.json` 与 `.mcp.json`：用户克隆/打开仓库后，可在 Trae CN、Qoder CN、CodeBuddy 等项目级 MCP 客户端中直接发现（前提：已完成本地安装 `pip install .`）。
-- 仓库自带 `.trae/skills/memory-engine/SKILL.md`（Trae 项目技能）与 `platforms/skills/memory-engine/{workbuddy,trae,qoder}/SKILL.md`；用户可运行 `python scripts/package_skills.py` 生成 `dist/skills/*.zip`，按 `docs/zh/DOMESTIC_CLIENTS.md` 第 4 节在 WorkBuddy（上传技能）或 Trae（设置 > 技能与命令）本地导入，无需审核。
-- README 的“国内平台接入 / Domestic Clients”章节与 `docs/zh/` 文档可被搜索引擎与 GitHub 索引。
-- 各客户端本地配置接入（用户级/项目级）均为零审核路径，不依赖平台市场上架。
+- **GitHub Release 与 `v2.3.0` tag 尚未创建**：仓库已 public，但无 Release、无 tag。
+- **PyPI 未发布**：`memory-engine-mcp` 访问为 404；发布需要维护者本人的 PyPI 账号、2FA/API Token 或 Trusted Publishing。
+- **CI 未绿**：本地 mypy 类型修复已完成待推送/复跑，仍需推送后复核 CI；当前没有可引用的绿色 CI 记录。
+- **真实客户端 UI 实测记录与截图未完成**：Trae CN、Qoder CN、WorkBuddy、CodeBuddy、Kimi Code、Qwen Code、豆包工作、DSH 均需本人在本机客户端导入/信任/重启后验证，并保留脱敏截图与日志；仓库仅提供配置样例、技能源文件与本地自动化结构校验，不宣称已在客户端 UI 实测。
+- **Qoder 自测报告尚无实测内容**：[DOMESTIC_SUBMISSION_KIT.md](DOMESTIC_SUBMISSION_KIT.md) 中仅提供可填写模板，触发命中/资源读取/脚本执行/边界异常场景与对话截图待本人实测补充与脱敏，不得虚构。
+- **部分平台官方规则未确认项**：ModelScope MCP 是否强制实名、服务图标精确尺寸/格式校验、审核周期；WorkBuddy ZIP 体积上限与审核时长（仅有第三方说法）；Trae 全局 MCP 配置路径；Qoder 本地技能导入入口与审核周期；CodeBuddy 用户级路径版本差异；DSH 为 developer preview，字段/路径/CLI 可能变化。
 
 ---
 
-## 3. 第二批：需账号/审核的渠道清单与门槛
+## 2. 无需审核、可立即推进的公开可发现入口与本地客户端接入项
 
-以下渠道需要平台账号认证、材料准备和人工审核，**属于第二批**；所有规则以平台官方页面为准。
+| 入口 / 事项 | 前置条件 | 操作要点 | 验证方式 | 当前状态 |
+|---|---|---|---|---|
+| GitHub 仓库 public / 创建 Release | 仓库已 public；建议先推送并复核 CI | 推送当前提交、创建 `v2.3.0` tag 与 GitHub Release（附安装说明与 CHANGELOG 摘要） | 匿名访问仓库；Releases 页面与 tag 可见 | 仓库 public 已确认；**无 Release / 无 tag（待本人操作）** |
+| PyPI 发布 `memory-engine-mcp` | 维护者本人 PyPI 账号 + 2FA（API Token 或 Trusted Publishing） | `python -m build` → `twine check dist/*` → `twine upload dist/*`（勿上传到已被占用的 `memory-engine`） | PyPI 项目页返回 200；`pip index versions memory-engine-mcp`；全新 venv 安装并 `memory-engine --help`；`uvx --from memory-engine-mcp memory-engine --transport stdio` | **未发布（404），待本人操作** |
+| 官方 MCP 注册表（预览版） | 需先发布 npm 或 PyPI 包，并使用 GitHub 登录 | 本项目是 Python 包，需先完成 PyPI 发布后再评估；提交 schema、审核流程、是否支持本地 stdio 均未核实，不宣称已提交 | 以注册表官方页面为准 | **前置条件未满足（PyPI 未发布），规则未核实** |
+| Trae CN 本地项目技能 / MCP | 本地安装 `pip install .`；设置中开启项目级 MCP、信任目录 | 使用项目 `.trae/mcp.json` 与 `.trae/skills/memory-engine/SKILL.md`；技能本地导入见 设置 > 技能与命令 | 重启后工具列表出现 `memory-engine`，调用 `memory_stats` / `memory_health`；技能被识别 | 零审核、可立即推进；**真实 UI 实测待本人完成** |
+| CodeBuddy 本地 MCP 与第三方 marketplace 说明 | 本地安装；项目级 `.mcp.json` | 本地 MCP 零审核；第三方 marketplace 的 schema 与提交规则**未核实，不宣称已准备或已提交** | 重启 CodeBuddy 后调用工具验证 | 本地 MCP 可立即推进；第三方 marketplace 未核实 |
+| Kimi Code 本地接入 | 本地安装；`.kimi-code/mcp.json` | 项目级/用户级 `mcp.json` 配置 `memory-engine --transport stdio` | 重启后调用 `memory_stats` / `memory_health` | 零审核、可立即推进；**真实 UI 实测待本人完成** |
+| Qwen Code 本地接入 | 本地安装；`.qwen/settings.json` 的 `mcpServers` | 合并 `mcpServers` 字段，保留已有配置 | 重启后调用工具验证 | 零审核、可立即推进；**真实 UI 实测待本人完成** |
+| 豆包工作本地接入 | 本地安装 | UI：插件 → 添加自定义插件 → STDIO，command=`memory-engine`，args=`--transport`、`stdio` | UI 启用后调用 `memory_stats` / `memory_health` | 零审核、可立即推进；**真实 UI 实测待本人完成** |
+| DeepSeek Harness（DSH）本地接入 | 本地安装 `memory-engine`；DSH 为 developer preview | 使用 `examples/clients/deepseek-harness*.yaml` 的 cordis patch `- insert:` 条目，合并或 `dsh web --patch` 临时加载；`npx @deepseek-ai/dsh web` 启动 | 对话中调用 `mcp__memory__memory_stats` / `mcp__memory__memory_health` | 仅提供 cordis patch 配置样例；DeepSeek 没有官方插件索引，仅实验性“自定义插件索引”；**尚未在真实 DSH 环境端到端实测** |
+| 本地技能包打包与导入验证 | `python scripts/package_skills.py` | 生成 `dist/skills/*.zip`；WorkBuddy 本地【上传技能】、Trae 设置 > 技能与命令上传单文件/zip；Qoder 本地导入入口未确认 | 打包脚本校验 frontmatter/体积/内部路径；客户端导入成功并能调用 memory 工具 | 打包可执行；**导入实测待本人完成** |
+| 本地自动化验证 | Python 环境已安装依赖；运行校验脚本前先执行 `pip install -r requirements-dev.txt`（脚本解析 YAML 需要 PyYAML，Python 3.10 还需 tomli；或至少 `pip install PyYAML`） | `python scripts/verify_market_readiness.py`（可选 `--skip-stdio`）；`python -m pytest tests/test_domestic_docs.py tests/test_skills_packaging.py -q` | 脚本输出 `ALL CHECKS PASSED`；pytest 全通过 | 可立即执行；仅代表本地配置/结构/stdio 冒烟，不等于客户端 UI 实测 |
 
-### 3.1 渠道清单
-
-| 渠道 | 类型 | 已确认规则与门槛（截至 2026-12-15 调研） | 计划与状态 |
-|---|---|---|---|
-| WorkBuddy（腾讯）开放平台 Skill | Skill 上架 | 本地导入入口已确认：市场左侧【专家·技能·连接器】→【技能】→ 右上角【添加技能】→【上传技能】；`SKILL.md` 必填 8 个 frontmatter 字段：`name`、`display_name`、`display_name_en`、`description`、`description_zh`、`description_en`、`version`、`author`（可选 `allowed-tools`、`examples_zh`、`examples_en`）；`name` 建议 kebab-case（`memory-engine`）、`version: 2.3.0`、`author: Memory Engine Team`；目录结构 `{skill-name}/SKILL.md`，上传 ZIP 建议内为 `memory-engine/SKILL.md`；开放平台上架需个人实名/企业认证。**ZIP ≤3MB 与约 7 个工作日来自第三方信源，官方文档未载，以上传页/平台页面为准** | **第二批**；源文件、打包脚本与本地导入说明已就绪（`platforms/skills/memory-engine/workbuddy/SKILL.md`、`dist/skills/memory-engine-workbuddy-skill-2.3.0.zip`） |
-| Qoder CN 开放平台技能 | 技能发布 | 技能包 ZIP ≤20MB、顶层 `SKILL.md`；frontmatter 必填 `name`、`description`（建议 50–300 字，含场景/意图/边界），可选 `references/`、`scripts/`、`assets/`；通过发布中心（open.qoder.cn）提交技能、自测报告并审核；需发布者认证/实名，审核周期未确认 | **第二批**；已准备 `platforms/skills/memory-engine/qoder/SKILL.md` 与 `dist/skills/memory-engine-qoder-skill-2.3.0.zip`，待认证/提交 |
-| Qoder CN 开放平台插件 | 插件上架 | 官方要求插件依赖随包交付且 ZIP ≤20MB、无 Python runtime 变量 | **不建议首批投入 / 不纳入首批**（原因见 3.2） |
-| Qoder CN 开放平台连接器 | 连接器上架 | 需企业认证 + HTTPS + OAuth | **不纳入首批**（与本地优先定位不匹配，暂不做） |
-| CodeBuddy（腾讯）插件 | 插件系统 | 插件体系后续开放，门槛未确认 | 后续/待确认 |
-| Trae CN 市场 | MCP 市场 / 技能 | 技能规范已确认：项目 `<workspace>/.trae/skills/{skill_name}/SKILL.md`；全局 Windows `%userprofile%/.trae-cn/skills/{skill_name}/SKILL.md`、macOS/Linux `~/.trae-cn/skills/{skill_name}/SKILL.md`；UTF-8；frontmatter 必填 `name`、`description`，可选 `user-invocable`（默认 true）、`disable-model-invocation`（默认 false）；本地导入在 设置 > 技能与命令 上传单个 `SKILL.md` 或包含 `SKILL.md` 的 zip，项目技能需目录信任；**MCP 市场无公开第三方提交入口** | 本地导入无需审核、已可用（`.trae/skills/memory-engine/SKILL.md`、`dist/skills/memory-engine-trae-skill-2.3.0.zip`）；市场上架不阻塞 |
-| DeepSeek Harness（DSH） | 自建索引 / Cordis patch 配置样例 | DSH 为官方开源 Agent 运行时（developer preview），使用 `@deepseek-ai/dsh-mcp-client` 的 cordis patch YAML（顶层 `- insert:` 条目）；**DeepSeek 官方聊天/开放平台未发现公开第三方插件/MCP/技能市场，也无官方插件索引**（截至 2026-12-15/16）。DSH 仅提供实验性“自定义插件索引”（用户自行添加 JSON 索引 URL），官方明确目前没有官方插件索引 | 可选：在文档/自建索引中提供 YAML 配置样例（`examples/clients/deepseek-harness*.yaml`），不做“官方市场上架”承诺；尚未在真实 DSH 环境端到端实测 |
-
-> 说明：Trae 的 MCP 市场无公开第三方提交入口；技能可通过项目目录或 设置 > 技能与命令 本地导入，不需要审核。WorkBuddy 的 Skill 本地导入已可使用（Batch 0），仅“开放平台市场公开发布”需要认证与审核（Batch 2）。
-
-### 3.2 Qoder 插件与连接器：不纳入首批（结论与原因）
-
-- **Qoder 插件不纳入首批**：官方插件规范要求依赖随包交付且 ZIP ≤20MB、无 Python runtime 变量；memory-engine 依赖 Python 运行时与 `sentence-transformers`、`faiss-cpu` 等重依赖，无法随包交付；改用 `uvx` 或要求用户自装 CLI 是否过审未确认。因此不做 Qoder 插件提交；首批以本地 MCP 配置 + 文档 + 技能源文件为主，Qoder 技能按 3.1 作为第二批提交。
-- **Qoder 连接器不纳入首批**：需要企业认证 + 公网 HTTPS + OAuth，与 memory-engine“本地优先、数据不出本机、无公网托管”定位不匹配。
+> 说明：截至 2026-12-16，DeepSeek 官方聊天/开放平台没有公开的第三方插件/MCP/技能市场，也没有官方插件索引；DSH 仅提供实验性的“自定义插件索引”（用户自行添加 JSON 索引 URL）。本仓库不宣称任何官方市场上架，也不宣称存在官方插件索引。
 
 ---
 
-## 4. 暂缓渠道与原因
+## 3. 需账号认证或人工审核的渠道卡片
+
+### 3.1 ModelScope MCP 广场（Batch 1）
+
+- **官方入口 URL**：MCP 广场 <https://modelscope.cn/mcp>；创建文档 <https://www.modelscope.cn/docs/mcp/create>。
+- **账号 / 实名 / 企业认证要求**：需要 ModelScope 账号；**是否强制实名认证或组织认证未找到官方依据（【未核实】）**，以创建页与审核反馈为准。
+- **所需材料**：public GitHub 仓库（根目录 `README.md` 需包含使用指引与 MCP 配置，当前 README 已包含）、`assets/icon.png`（512×512 PNG）、展示名称、中英文描述、标签、公开可见性、托管类型“仅本地可用”、STDIO 配置 JSON（字段建议与可复制内容见 [DOMESTIC_SUBMISSION_KIT.md](DOMESTIC_SUBMISSION_KIT.md)）。
+- **审核流程 / 门槛**：自助创建 MCP 服务。官方创建文档确认：英文名称由所有者与名称组成 MCP 服务 ID（`owner_name/mcp_server_name`）；是否公开默认且仅提供公开选项；托管类型可选“仅本地可用”或“可托管部署”，选“仅本地可用”会跳过自动部署检测，且工具测试页不支持查看可用工具列表（【官方已核实】）。审核周期未确认（【未核实】）。
+- **阻塞项**：需本人登录填写并提交；CI 未绿与无 GitHub Release 会影响材料可信度（建议先完成推送/复核 CI 与 Release）；PyPI 未发布不阻塞“仅本地可用”，但 `uvx` 指引需等发布后才可用。
+- **必须本人操作的步骤**：登录 ModelScope → 进入 MCP 广场创建入口 → 按建议表填写字段、上传 `assets/icon.png`、粘贴 STDIO 配置 → 确认公开与“仅本地可用” → 提交并跟踪审核 → 审核通过后搜索核对条目展示与链接。
+- **核实状态**：字段、公开选项、托管类型行为【官方已核实】；是否强制实名、图标校验细节、审核周期【未核实】。
+
+### 3.2 WorkBuddy 开放平台 Skill（Batch 2）
+
+- **官方入口 URL**：WorkBuddy 官网 <https://www.workbuddy.cn/>；开放平台 <https://open.workbuddy.cn/>。
+- **账号 / 实名 / 企业认证要求**：开放平台上架 Skill 需完成**个人实名认证或企业认证**（【官方已核实】；具体认证材料与流程以开放平台页面为准）。本地导入技能无需认证与审核。
+- **所需材料**：`dist/skills/memory-engine-workbuddy-skill-2.3.0.zip`（ZIP 内仅 `memory-engine/SKILL.md`；frontmatter 8 个必填字段：`name`、`display_name`、`display_name_en`、`description`、`description_zh`、`description_en`、`version`、`author`）、图标 `assets/icon.png`、中英文描述与展示素材。干净克隆需先执行 `python scripts/package_skills.py` 生成 ZIP。
+- **审核流程 / 门槛**：在开放平台提交 Skill 与展示素材 → 平台审核 → 状态变为待发布 → **审核通过后由本人点击发布**。本地导入入口（市场左侧【专家·技能·连接器】→【技能】→ 右上角【添加技能】→【上传技能】）已确认（【官方已核实】）。**ZIP ≤3MB、审核约 7 个工作日、1% 费用均来自第三方信源，官方文档未载明（【第三方】）**。
+- **Connector 说明**：WorkBuddy Connector 需要公网 HTTPS 服务，本项目为本地 stdio / 本机 HTTP，无公网 HTTPS 端点，不提交 Connector。
+- **阻塞项**：维护者实名/企业认证尚未完成；官方 ZIP 体积上限与审核时长未确认；需本人上传与发布。
+- **必须本人操作的步骤**：登录 WorkBuddy 开放平台 → 完成个人实名或企业认证 → 上传 ZIP 与素材 → 提交审核 → 审核通过后点击发布 → 记录实际审核耗时与页面反馈。
+- **核实状态**：认证要求、本地导入入口【官方已核实】；ZIP 上限、审核时长、费用【第三方】；开放平台具体审核细则以页面为准。
+
+### 3.3 Qoder CN Skill（Batch 2）
+
+- **官方入口 URL**：Qoder 国内文档 <https://docs.qoder.cn/developers/quickstart>；开放平台发布中心 <https://open.qoder.cn>。
+- **账号 / 实名 / 企业认证要求**：需登录 Qoder 开放平台，填写发布者资料并完成实名/企业认证（【官方摘要】）。
+- **所需材料**：`dist/skills/memory-engine-qoder-skill-2.3.0.zip`（顶层 `SKILL.md`；`description` 50–300 字，含触发场景/意图/边界，当前已含“不用于代码库事实检索/联网搜索”）、图标与市场展示素材、**自测报告**（触发命中/资源读取/脚本执行/边界异常场景 + 脱敏对话截图；模板见 [DOMESTIC_SUBMISSION_KIT.md](DOMESTIC_SUBMISSION_KIT.md)，**待本人实测补充，不得虚构**）。干净克隆需先执行 `python scripts/package_skills.py`。
+- **审核流程 / 门槛**：登录开放平台 → 发布中心填写发布者资料与认证 → “我的扩展”→“开始发布” → 上传 ZIP → 补齐市场展示素材与自测报告 → 提交审核（含 MCP 服务时需补充审核测试资料；本技能包仅含 `SKILL.md`、不含 MCP 连接器，按官方说明如实处理，不虚构凭据）→ 审核通过自动发布（【官方摘要】）。审核周期未确认（【未核实】）。
+- **阻塞项**：发布者认证尚未完成；自测报告缺少实测内容与截图；本地技能导入入口未确认；审核周期未确认。
+- **必须本人操作的步骤**：登录 Qoder 开放平台 → 完成认证 → 在本机实测并填写自测报告（脱敏）→ 上传 ZIP 与市场素材 → 提交审核 → 跟踪审核结果。
+- **核实状态**：发布中心流程、素材与自测报告要求【官方摘要】；审核周期、本地技能导入入口【未核实】。
+
+> 补充：Qoder 开放平台插件（要求依赖随包交付、ZIP ≤20MB、无 Python runtime 变量）与连接器（企业认证 + HTTPS + OAuth）均不纳入首批，详见 3.5。Trae MCP 市场无公开第三方提交入口。
+
+### 3.4 可选：ModelScope Skills 中心（待核实后评估，不视为已就绪）
+
+- **官方入口 URL**：未确认具体创建/提交入口（位于 ModelScope 平台内，需登录后查看）（【未核实】）。
+- **账号 / 实名 / 企业认证要求**：以 ModelScope 页面为准，未核实。
+- **所需材料**：Skill 规范、ZIP 结构、frontmatter 要求、审核材料均未核实。
+- **审核流程 / 门槛**：未核实。
+- **阻塞项**：入口与规则未核实，**不应当作已就绪渠道**；待官方页面确认后再评估是否复用三平台技能文件，不宣称已准备或已提交。
+- **必须本人操作的步骤**：登录 ModelScope 核实 Skills 中心入口与提交规则 → 将核实结果回填本文档后再决定是否提交。
+- **核实状态**：仅作为新发现渠道记录（【未核实】）。
+
+### 3.5 暂缓渠道（简述）
 
 | 渠道 | 暂缓原因 |
 |---|---|
-| Coze（扣子） | 需要公网 HTTPS 回调/托管服务与平台审核；当前定位为本地 stdio/本地 HTTP，不部署公网服务。 |
+| Coze（扣子） | 需要公网 HTTPS 回调/托管服务与平台审核；当前定位为本地 stdio / 本机 HTTP，不部署公网服务。 |
 | 阿里云百炼 | 需要阿里云账号，可能涉及函数计算（FC）计费或注册公网 HTTP 服务；首批暂缓。 |
+| 腾讯 CloudBase（云开发） | 要求云托管形态、服务不读取用户本地数据，与本项目本地 SQLite/FAISS、数据不出本机的定位冲突；暂缓。 |
 | 腾讯云 MCP 广场 | 企业级门槛/审核规则未确认，且与 WorkBuddy / CodeBuddy 路径重叠；暂缓。 |
-| 腾讯 CloudBase（云开发） | 要求服务不读取用户本地数据/采用云托管形态，与本项目“本地 SQLite/FAISS、数据不出本机”的定位冲突；暂缓。 |
-| Dify | 插件体系需按 Dify 规范重写且偏 HTTP-only/公网服务，工作量大；暂缓。 |
+| Dify | 插件体系需按 Dify 规范重写且偏 HTTP/公网服务，工作量大；暂缓。 |
+| Qoder 开放平台插件 / 连接器 | 插件要求依赖随包交付且无 Python runtime 变量，本项目 Python 重依赖无法随包交付；连接器需企业认证 + HTTPS + OAuth；均不纳入首批。 |
 
 ---
 
-## 5. 账号与决策事项（需维护者本人执行）
+## 4. 优先执行顺序与每项验证方式
 
-### 5.1 PyPI 发布（前置关键路径；当前状态：未发布，404）
-
-- **当前状态（2026-12-15）**：PyPI 上 `memory-engine-mcp` 尚不存在（页面 404）。发布前，用户与文档均以**本地安装 `pip install .`** 为主路径，安装后命令为 `memory-engine`，MCP 配置主路径保持 `memory-engine --transport stdio`（已可本地安装工作）；`pip install memory-engine-mcp` 与 `uvx --from memory-engine-mcp memory-engine --transport stdio` 标注为“发布后可用”。
-- 需要：维护者本人的 PyPI 账号、API Token 或配置 Trusted Publishing；建议开启双因素认证（2FA）。
-- 发布名称：**`memory-engine-mcp`**（版本 `2.3.0`）；**不要**上传到旧名 `memory-engine`（已被第三方占用）。发布前确认 `pyproject.toml` 已为 `name = "memory-engine-mcp"`，且 `[project.scripts]` 为 `memory-engine = "memory_server:main"`。
-- 首次发布建议先检查构建产物内容（包名、版本、入口点、包含的模块/schema 数据）：
-
-```bash
-python -m build
-twine check dist/*
-# 可选：先传 TestPyPI 验证安装（名称在 TestPyPI 可用时）
-# twine upload --repository testpypi dist/*
-twine upload dist/*
-```
-
-- 上传后立即检查 PyPI 项目页：名称 `memory-engine-mcp`、版本 2.3.0、README 渲染、安装命令、console script 说明、图标/链接无误。
-- 发布后检查 `pip index versions memory-engine-mcp` 与国内镜像（如清华 TUNA `pip install memory-engine-mcp -i https://pypi.tuna.tsinghua.edu.cn/simple`，镜像同步可能有延迟）；确认 `pip install memory-engine-mcp` 与 `uvx --from memory-engine-mcp memory-engine --transport stdio` 可用后，再更新文档中“发布后可用”的标注。
-
-### 5.2 公开仓库与镜像
-
-- GitHub 仓库 `https://github.com/qq1009128320-dotcom/memory-engine` 已确认 **public**（2026-12-15 复核：README、LICENSE、PRIVACY、SECURITY、docs/zh、examples/clients 均可匿名访问）。
-- 可选：创建 GitCode / Gitee 镜像（部分国内平台/用户访问更快；若 ModelScope 页面偏好国内托管可补充镜像链接）。镜像需保持与 GitHub 同步并注明主仓库。
-
-### 5.3 实名 / 企业认证
-
-- ModelScope（首批）：是否需实名以页面实际为准，由维护者本人完成。
-- Qoder 开放平台技能（第二批）：发布者认证/实名，审核周期未确认；Qoder 插件**不纳入首批**（原因见 3.2）；连接器需企业认证（暂不做）。
-- WorkBuddy 开放平台 Skill（第二批）：个人实名/企业认证；本地导入技能无需审核。
-- 其它暂缓渠道的认证暂不投入。
-
-### 5.4 公网服务器 / 域名 / HTTPS / OAuth
-
-- 首批**不做**：不部署公网 HTTP 服务、不购买域名/证书、不实现 OAuth。首批接入全部通过本地 stdio 或本地 `127.0.0.1` HTTP 完成。
-
-### 5.5 图标与文案
-
-- 使用仓库内 `assets/icon.png`（512×512 PNG，`assets/icon.svg` 为矢量源文件）作为各平台图标；ModelScope 服务图标为必填项，但平台要求的尺寸/格式未确认，上传前以各平台页面校验为准。
-- 文案以本文件 2.1 节为准，避免宣称未实现的能力（如云托管、Heavy 部署、官方 DeepSeek 插件市场/官方插件索引）。
+1. **本地自动化验证（随时可做，无账号依赖）**
+   - 命令：`python scripts/package_skills.py`；`python scripts/verify_market_readiness.py`（或加 `--skip-stdio`；首次运行前先安装 dev 依赖：`pip install -r requirements-dev.txt`，脚本解析 YAML 需要 PyYAML，Python 3.10 还需 tomli）；`python -m pytest tests/test_domestic_docs.py tests/test_skills_packaging.py -q`。
+   - 验证方式：打包脚本成功并输出 3 个 ZIP 到 `dist/skills/`（含 `workbuddy/SKILL.md` 的 `memory-engine/SKILL.md`、Trae/Qoder 顶层 `SKILL.md`）；就绪脚本输出 `ALL CHECKS PASSED`；pytest 全部通过。该步骤只覆盖本地配置解析、技能包结构与 stdio 冒烟，不代表客户端 UI 已实测。
+2. **推送并复核 CI（mypy 修复已完成待推送/复跑）**
+   - 命令：`git push` 后在 GitHub Actions 查看运行结果。
+   - 验证方式：CI 工作流通过；若失败，利用 pytest `-rf` 失败摘要定位；**在 CI 通过前不得宣称 CI 已通过**。
+3. **GitHub Release 与 `v2.3.0` tag**
+   - 命令：`git tag v2.3.0` → `git push origin v2.3.0`，在 GitHub Releases 页面创建 `v2.3.0` Release（附 CHANGELOG 摘要、安装说明与隐私/安全链接）。
+   - 验证方式：Releases 页面与 tag 公开可见；README/CHANGELOG 中的版本与链接正确。
+4. **PyPI 发布 `memory-engine-mcp`（2.3.0）**
+   - 命令（维护者本人账号 + 2FA/API Token）：`python -m build` → `twine check dist/*` → `twine upload dist/*`（可选先 TestPyPI）。
+   - 验证方式：PyPI 项目页返回 200（不再 404）；`pip index versions memory-engine-mcp` 显示 2.3.0；全新虚拟环境 `pip install memory-engine-mcp` 后 `memory-engine --help` 正常、`pip show memory-engine-mcp` 显示 2.3.0；`uvx --from memory-engine-mcp memory-engine --transport stdio` 可用；清华等国内镜像稍后重试。
+5. **本地客户端实测（Trae CN / Qoder CN / WorkBuddy / CodeBuddy / Kimi Code / Qwen Code / 豆包工作 / DSH）**
+   - 操作：在本人电脑完成 `pip install .`、写入/确认项目级配置（`.trae/mcp.json`、`.mcp.json`、`.workbuddy/mcp.json`、`.kimi-code/mcp.json`、`.qwen/settings.json` 等）、重启客户端（WorkBuddy 点击 **Trust**）、导入技能 ZIP 或使用项目技能。
+   - 验证方式：MCP 工具列表出现 `memory-engine`，调用 `memory_stats` / `memory_health` 返回计数 JSON；DSH 调用 `mcp__memory__memory_stats` / `mcp__memory__memory_health`（DSH 为 developer preview，尚未在真实 DSH 环境端到端实测）；保存客户端版本、配置路径、脱敏截图与日志。
+6. **ModelScope MCP 广场提交（维护者本人）**
+   - 验证方式：提交后跟踪审核状态；审核通过后在 <https://modelscope.cn/mcp> 搜索 `Memory Engine`、`memory-engine` 或 `qq1009128320-dotcom/memory-engine` 可找到条目，核对展示名、中英文描述、标签、图标、仓库链接、公开可见性与“仅本地可用”托管类型。
+7. **WorkBuddy Skill 提交（维护者本人）**
+   - 验证方式：认证完成后上传 ZIP、提交审核；审核通过且本人点击发布后，在平台确认条目可见；本地可用 `dist/skills/memory-engine-workbuddy-skill-2.3.0.zip` 在【上传技能】导入成功。
+8. **Qoder CN Skill 提交（维护者本人）**
+   - 验证方式：发布中心显示审核通过/已发布；自测报告包含真实实测与脱敏截图；本地技能导入入口以实际版本补充验证。
 
 ---
 
-## 6. 发布后验证与发现清单
+## 5. 需用户本人操作清单
 
-### 6.1 PyPI 与镜像
+> 以下事项均未完成，保持未勾选；登录、认证、上传、提交与发布必须由维护者本人完成。
 
-- [ ] 发布前：在干净虚拟环境 `pip install .` 后 `memory-engine --help` 正常、`pip show memory-engine-mcp` 显示 2.3.0（当前主路径）。
-- [ ] 发布后：`pip index versions memory-engine-mcp` 能列出版本 2.3.0。
-- [ ] 发布后：全新虚拟环境验证 `python -m venv venv && pip install memory-engine-mcp`，`memory-engine --help` 正常，`pip show memory-engine-mcp` 显示版本 2.3.0；`uvx --from memory-engine-mcp memory-engine --transport stdio` 可用。
-- [ ] `pip install memory-engine-mcp -i https://pypi.tuna.tsinghua.edu.cn/simple`（清华镜像检查；同步可能有延迟，若未同步稍后重试或检查其它国内镜像）。
-- [ ] PyPI 项目页 README、链接、图片、LICENSE 正常渲染。
+- [ ] 需本人操作：推送当前分支并复核 CI（mypy 修复已完成待推送/复跑，仍需推送后复核 CI）
+- [ ] 需本人操作：创建并推送 `v2.3.0` tag，创建 GitHub Release
+- [ ] 需本人操作：登录 PyPI，配置 2FA/API Token，构建并上传 `memory-engine-mcp` 2.3.0，验证 `pip install memory-engine-mcp` 与 `uvx`（当前 404 未发布）
+- [ ] 需本人操作：在本机客户端（Trae CN、Qoder CN、WorkBuddy、CodeBuddy、Kimi Code、Qwen Code、豆包工作）导入配置/技能、点击 Trust 或重启并实测 `memory_stats` / `memory_health`，保存脱敏截图与日志
+- [ ] 需本人操作：登录 ModelScope，创建 MCP 服务（托管类型“仅本地可用”）、上传 `assets/icon.png`、提交并跟踪审核
+- [ ] 需本人操作：登录 WorkBuddy 开放平台完成实名/企业认证，上传 `dist/skills/memory-engine-workbuddy-skill-2.3.0.zip` 提交审核，通过后点击发布
+- [ ] 需本人操作：登录 Qoder 开放平台（open.qoder.cn）完成实名/企业认证，实测并填写自测报告（不得虚构），上传 `dist/skills/memory-engine-qoder-skill-2.3.0.zip` 提交审核
+- [ ] 需本人操作：核实 ModelScope Skills 中心入口与规则后再评估是否提交（当前未核实、不视为已就绪）
+- [ ] 需本人操作：DeepSeek Harness（DSH）在真实 DSH 环境按 cordis patch 样例完成端到端实测（developer preview，尚未在真实 DSH 环境端到端实测；DeepSeek 没有官方插件索引，仅实验性“自定义插件索引”）
 
-### 6.2 ModelScope 与市场发现
+---
 
-- [ ] 在 ModelScope MCP 广场搜索 `Memory Engine` / `memory-engine` / `qq1009128320-dotcom/memory-engine` 能找到条目。
-- [ ] 条目展示名、中文/英文描述、所有者、标签、服务图标、仓库链接、可见性（公开）、托管类型“仅本地可用”正确。
-- [ ] 按条目中的安装/配置说明，用户能在本机完成本地安装（`pip install .`；PyPI 发布后为 `pip install memory-engine-mcp`）并接入客户端。
+## 6. 官方来源与核实状态（核查日期：2026-12-16）
 
-### 6.3 国内客户端与技能包实测
+| 来源 | URL | 核实状态 | 说明 |
+|---|---|---|---|
+| ModelScope MCP 广场 | <https://modelscope.cn/mcp> | 【官方入口】 | 公开可发现入口 |
+| ModelScope 创建 MCP 服务文档 | <https://www.modelscope.cn/docs/mcp/create> | 【官方已核实】 | 字段（GitHub 地址需根目录 Readme.md、英文名由所有者与名称组成、公开、托管类型）、仅本地可用跳过自动部署检测、工具测试页不支持查看可用工具列表 |
+| ModelScope 实名 / 审核周期 | 创建页/审核反馈 | 【未核实】 | 是否强制实名未找到官方依据；审核周期未确认 |
+| WorkBuddy 官网 / 开放平台 | <https://www.workbuddy.cn/> 、<https://open.workbuddy.cn/> | 【官方入口】 | 开放平台上架需个人实名/企业认证（【官方已核实】）；ZIP ≤3MB、约 7 个工作日、1% 费用为【第三方】未官方确认 |
+| Qoder 国内文档 / 发布中心 | <https://docs.qoder.cn/developers/quickstart> 、<https://open.qoder.cn> | 【官方摘要】 | 发布中心流程、发布者资料与认证、市场展示素材、自测报告、审核测试资料；审核周期【未核实】 |
+| Trae CN | <https://www.trae.cn/> 、<https://docs.trae.ai/> | 【官方摘要】 | 项目级 `.trae/mcp.json`、项目/全局技能目录与本地导入方式；**全局 MCP 路径未确认（【未核实】）** |
+| CodeBuddy | <https://www.codebuddy.cn/> | 【官方入口】 | 本地 MCP 配置入口；用户级路径存在版本差异，以客户端实际版本为准（【未核实】） |
+| Kimi Code | <https://www.kimi.com/code/> 、<https://www.kimi.com/code/docs/> | 【官方入口 / 官方摘要】 | 用户级 `~/.kimi-code/mcp.json` 与项目级 `.kimi-code/mcp.json` |
+| Qwen Code | <https://www.alibabacloud.com/help/zh/model-studio/qwen-code> 、<https://github.com/QwenLM/qwen-code> | 【官方已核实】 | `settings.json` 的 `mcpServers` 字段 |
+| 豆包工作 | <https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins> | 【官方摘要】 | UI：插件 → 添加自定义插件 → 支持 HTTP 或 STDIO |
+| DeepSeek Harness（DSH） | <https://github.com/deepseek-ai/deepseek-harness> | 【官方已核实】 | 开源 Agent 运行时（developer preview）、`@deepseek-ai/dsh-mcp-client`、cordis patch `- insert:` 结构；没有官方插件索引，仅实验性“自定义插件索引”；尚未在真实 DSH 环境端到端实测 |
+| 官方 MCP 注册表（预览版） | <https://registry.modelcontextprotocol.io/> | 【官方入口 / 预览版，细节未核实】 | 需先发布 npm/PyPI 包与 GitHub 登录 |
+| PyPI 项目页 | <https://pypi.org/project/memory-engine-mcp/> | 2026-12-16 访问 404（未发布） | 发布前以本地 `pip install .` 为主路径 |
+| GitHub Releases | <https://github.com/qq1009128320-dotcom/memory-engine/releases> | 仓库 public，尚未创建 Release | `v2.3.0` tag 与 Release 待本人操作 |
 
-- [ ] Trae CN：开启项目级 MCP，项目 `.trae/mcp.json` 生效（或 设置 > MCP 手动 JSON）；调用 `memory_stats` / `memory_health` 成功；项目技能 `.trae/skills/memory-engine/SKILL.md` 或上传 `dist/skills/memory-engine-trae-skill-2.3.0.zip`/单个 `SKILL.md` 本地导入成功（设置 > 技能与命令）。
-- [ ] Qoder CN：用户级 `~/.qoder-cn/mcp.json`（及项目 `.mcp.json` / CLI 方式至少验证一种）生效；Qoder 技能（`platforms/skills/memory-engine/qoder/SKILL.md`、`dist/skills/memory-engine-qoder-skill-2.3.0.zip`）待第二批发布中心提交与审核。
-- [ ] WorkBuddy：配置（含 `"type": "stdio"`）后点击 **Trust**，工具列表出现且可调用；用 `python scripts/package_skills.py` 生成的 `dist/skills/memory-engine-workbuddy-skill-2.3.0.zip` 在【上传技能】本地导入成功（ZIP 内为 `memory-engine/SKILL.md`）。
-- [ ] CodeBuddy：项目/用户配置生效。
-- [ ] 附带项抽样验证：Kimi Code、Qwen Code、豆包工作、DeepSeek Harness（cordis patch `- insert:` YAML；尚未在真实 DSH 环境端到端实测，DSH 为 developer preview，按实际版本文档核对）。
-- [ ] 记录客户端版本、配置路径与截图/日志，便于更新文档中的“待实测/未确认”项。
+**口径边界说明**：
 
-### 6.4 版本与内容一致性
-
-- [ ] README、CHANGELOG、docs/zh 文档中的版本号（2.3.0）、PyPI 发行名（`memory-engine-mcp`）、命令名（`memory-engine`）、工具数（24）一致。
-- [ ] 所有安装/uvx 命令使用发行名 `memory-engine-mcp`，并区分“发布前本地 `pip install .` 主路径”与“发布后 PyPI/uvx”（仅保留“原名称在 PyPI 被占用、请勿安装旧发行名”的说明性提醒）。
-- [ ] 三平台 SKILL.md frontmatter 符合各自规范；Trae 项目技能 `.trae/skills/memory-engine/SKILL.md` 与 `platforms/skills/memory-engine/trae/SKILL.md` 一致；`python scripts/package_skills.py` 产物名称/内部结构/大小符合要求（WorkBuddy 内含 `memory-engine/SKILL.md` 且 < 3MB；Trae/Qoder 为顶层 `SKILL.md`，Qoder < 20MB）。
-- [ ] `examples/clients/workbuddy-mcp.json` 含 `"type": "stdio"` 且可解析；文档中无未证实的 WorkBuddy 旧路径残留。
-- [ ] 隐私政策（PRIVACY.md）与安全策略（SECURITY.md）链接可达。
+- **官方已核实**：ModelScope 创建字段与“仅本地可用”行为；WorkBuddy 开放平台认证要求与本地导入入口；DSH 开源仓库、developer preview、`@deepseek-ai/dsh-mcp-client`；Qwen Code 配置字段。
+- **官方摘要**：Qoder 发布中心流程与材料要求；豆包工作 UI 插件入口；Trae 项目级 MCP 与技能目录/导入。
+- **第三方（官方未确认）**：WorkBuddy ZIP ≤3MB、审核约 7 个工作日、1% 费用。
+- **未核实 / 未确认**：ModelScope MCP 是否强制实名；Trae 全局 MCP 路径；Qoder 本地技能导入入口与审核周期；CodeBuddy 用户级路径版本差异；DSH 字段/路径/CLI 细节（developer preview 可能随版本变化）；ModelScope Skills 中心入口与规则；官方 MCP 注册表提交细节。
+- 本仓库不宣称任何平台认证、提交、审核或发布已完成；不宣称 CI 已通过；不宣称存在官方插件索引。DSH 相关口径保持为：没有官方插件索引、仅实验性“自定义插件索引”。

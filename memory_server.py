@@ -21,6 +21,7 @@ import sqlite3
 import threading
 import uuid
 from pathlib import Path
+from typing import Any, TypeVar
 
 import faiss
 import numpy as np
@@ -263,24 +264,28 @@ _embedding_model = None  # type: ignore  # lazy-loaded SentenceTransformer
 # ---------------------------------------------------------------------------
 # TTL 内存缓存层（替代 Redis，无需额外进程）
 # ---------------------------------------------------------------------------
-_search_cache = TTLCache(maxsize=5000, ttl=1800)   # 5 千条缓存，30 分钟过期（原 5 万条，内存优化）
-_embed_cache = TTLCache(maxsize=500, ttl=3600)      # 嵌入缓存，500 条，1 小时过期（原 2000 条，内存优化）
+# 5 千条缓存，30 分钟过期（原 5 万条，内存优化）
+_search_cache: TTLCache[str, list[dict]] = TTLCache(maxsize=5000, ttl=1800)
+# 嵌入缓存，500 条，1 小时过期（原 2000 条，内存优化）
+_embed_cache: TTLCache[str, np.ndarray] = TTLCache(maxsize=500, ttl=3600)
 _cache_lock = threading.RLock()                     # cachetools.TTLCache 非线程安全，所有访问需加锁
 
+_CacheValue = TypeVar("_CacheValue")
 
-def _cache_get(cache: TTLCache, key):
+
+def _cache_get(cache: TTLCache[str, _CacheValue], key: str) -> _CacheValue | None:
     """线程安全读取缓存。"""
     with _cache_lock:
         return cache.get(key)
 
 
-def _cache_put(cache: TTLCache, key, value) -> None:
+def _cache_put(cache: TTLCache[str, _CacheValue], key: str, value: _CacheValue) -> None:
     """线程安全写入缓存。"""
     with _cache_lock:
         cache[key] = value
 
 
-def _cache_clear(*caches: TTLCache) -> None:
+def _cache_clear(*caches: TTLCache[str, Any]) -> None:
     """线程安全清空一个或多个缓存。"""
     with _cache_lock:
         for cache in caches:
@@ -718,7 +723,7 @@ def _embed_text(text: str) -> np.ndarray:
     try:
         future = executor.submit(_do_encode)
         try:
-            result = future.result(timeout=30)
+            result: np.ndarray = future.result(timeout=30)
         except FuturesTimeoutError:
             future.cancel()
             raise TimeoutError(f"Embedding timeout after 30s for text length {len(text)}") from None
@@ -747,7 +752,7 @@ def _embed_texts(texts: list[str]) -> np.ndarray:
     try:
         future = executor.submit(_do_encode)
         try:
-            result = future.result(timeout=60)
+            result: np.ndarray = future.result(timeout=60)
         except FuturesTimeoutError:
             future.cancel()
             raise TimeoutError(f"Batch embedding timeout after 60s for {len(texts)} texts") from None
@@ -942,7 +947,7 @@ def memory_tree_ingest(
             # 回滚内存 FAISS 状态（仍在锁内执行，避免其他写入者观察到半回滚状态）
             try:
                 if hasattr(index, "remove_ids"):
-                    index.remove_ids(np.array([fid], dtype=np.int64))
+                    index.remove_ids(np.array([fid], dtype=np.int64))  # type: ignore[arg-type]
             except Exception as rollback_err:
                 logger.error("FAISS remove_ids rollback failed: %s", rollback_err)
             _faiss_id_map.pop(fid, None)
@@ -1115,7 +1120,7 @@ def memory_tree_delete(id: str) -> dict:
                 index = _get_faiss_index()
                 # FAISS IndexIDMap 支持 remove_ids
                 if hasattr(index, "remove_ids"):
-                    index.remove_ids(np.array([faiss_id], dtype=np.int64))
+                    index.remove_ids(np.array([faiss_id], dtype=np.int64))  # type: ignore[arg-type]
                     # 更新全局映射
                     _faiss_id_map.pop(faiss_id, None)
                     # 原子写入索引
@@ -1402,6 +1407,7 @@ def _do_reindex_sync(task_id: str | None = None) -> dict:
 
             # 重建 FAISS 索引
             n_vectors = len(rows)
+            index: Any
             if n_vectors >= 1000:
                 n_clusters = min(400, n_vectors // 4)
                 logger.info("Creating IVF index with %d clusters for %d vectors", n_clusters, n_vectors)
@@ -2659,7 +2665,7 @@ class BearerAuthMiddleware:
     def _get_authorization(scope) -> bytes:
         for name, value in scope.get("headers", ()):
             if name.lower() == b"authorization":
-                return value
+                return bytes(value)
         return b""
 
     @staticmethod
@@ -2788,6 +2794,7 @@ def _validated_port(value: str) -> int:
 def _resolve_default_transport() -> str:
     """解析默认传输方式：env/config 的 MCP_TRANSPORT，缺省或空为 http。"""
     from config import MCP_TRANSPORT as _cfg_transport
+    raw: str | None
     if MCP_TRANSPORT != _INITIAL_MCP_TRANSPORT:
         raw = MCP_TRANSPORT
     else:
@@ -2862,7 +2869,9 @@ def main(argv: list[str] | None = None) -> None:
     # Windows GBK 控制台兜底：避免日志/三方库中非 GBK 字符（emoji 等）抛 UnicodeEncodeError
     for _stream in (sys.stdout, sys.stderr):
         try:
-            _stream.reconfigure(errors="replace")
+            reconfigure = getattr(_stream, "reconfigure", None)
+            if callable(reconfigure):
+                reconfigure(errors="replace")
         except Exception:
             pass
 
