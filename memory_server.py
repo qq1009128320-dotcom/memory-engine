@@ -127,11 +127,12 @@ def _pid_alive(pid: int) -> bool:
         PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
         STILL_ACTIVE = 259
         ERROR_ACCESS_DENIED = 5
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        windll = ctypes.WinDLL  # type: ignore[attr-defined]  # 仅 Windows 分支执行，非 Windows 平台 typeshed 无此属性
+        kernel32 = windll("kernel32", use_last_error=True)
         handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
         if not handle:
             # 权限不足通常意味着进程存在但属于其他用户
-            return ctypes.get_last_error() == ERROR_ACCESS_DENIED
+            return bool(ctypes.get_last_error() == ERROR_ACCESS_DENIED)  # type: ignore[attr-defined]
         try:
             exit_code = ctypes.c_ulong()
             if kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
