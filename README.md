@@ -8,7 +8,7 @@
 
 > **Local-first four-layer persistent memory for AI agents over MCP (stdio + Streamable HTTP):** Memory Tree, Preferences, Error Correction, and Knowledge Graph. Local SQLite + FAISS storage, 24 MCP tools, Python 3.10+.
 >
-> **Version status:** the repository is at **v2.3.0** (2026-12-15) — not yet published as a GitHub Release or on PyPI; install from source with `pip install .` (PyPI distribution name `memory-engine-mcp`, command `memory-engine`). The MCP server stores data locally and does not call external LLMs; optional extraction/summary scripts call the LLM provider you configure.
+> **Version status:** **v2.3.0** is published as a GitHub Release (with sdist/wheel assets) — not yet on PyPI; install from source with `pip install .` (PyPI distribution name `memory-engine-mcp`, command `memory-engine`). The MCP server stores data locally and does not call external LLMs; optional extraction/summary scripts call the LLM provider you configure.
 
 <p align="center">
   <img src="assets/demo.gif" alt="Memory Engine Demo" width="650">
@@ -595,7 +595,7 @@ MIT
 
 ## 记忆引擎 — 中文说明
 
-本地优先的四层 Agent 长期记忆系统（MCP，stdio + Streamable HTTP）：Memory Tree、偏好记忆、纠错记忆、知识图谱；本地 SQLite + FAISS 存储，24 个 MCP 工具，Python 3.10+。让 Agent 越用越聪明，越用越懂你。仓库当前版本：**v2.3.0**（2026-12-15），尚未发布 GitHub Release 与 PyPI，请从源码 `pip install .` 安装。
+本地优先的四层 Agent 长期记忆系统（MCP，stdio + Streamable HTTP）：Memory Tree、偏好记忆、纠错记忆、知识图谱；本地 SQLite + FAISS 存储，24 个 MCP 工具，Python 3.10+。让 Agent 越用越聪明，越用越懂你。仓库当前版本：**v2.3.0**，已发布 GitHub Release（附 sdist/wheel 构建产物），PyPI 尚未发布，请从源码 `pip install .` 安装。
 
 ### 核心理念
 

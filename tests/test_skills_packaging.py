@@ -100,7 +100,8 @@ def test_frontmatter_matches_each_platform_spec():
 
     qoder_data, _ = PACKAGER.parse_frontmatter(SKILL_PATHS["qoder"].read_text(encoding="utf-8"))
     PACKAGER.validate_frontmatter("qoder", qoder_data)
-    assert qoder_data["name"] == "memory-engine"
+    # Qoder 市场 canonical name "memory-engine" 已被占用（扩展发布接口返回 extension_canonical_name_conflict），改用 memory-engine-mcp
+    assert qoder_data["name"] == "memory-engine-mcp"
     assert "不用于代码库事实检索/联网搜索" in qoder_data["description"]
     assert 50 <= len(qoder_data["description"]) <= 300
 
@@ -113,13 +114,30 @@ def test_trae_project_skill_is_synchronized_with_platform_skill():
     assert project_text == platform_text, ".trae/skills 与 platforms trae 版必须保持一致"
 
 
-def test_platform_skills_share_identical_body():
+def test_platform_skills_share_identical_body_except_client_config_entry():
+    """三平台正文除“客户端配置入口”行外保持一致（各平台只保留本平台 MCP 配置入口）。"""
     bodies = {}
     for name, path in SKILL_PATHS.items():
         _, body = PACKAGER.parse_frontmatter(path.read_text(encoding="utf-8"))
-        bodies[name] = body.strip()
+        lines = [line for line in body.strip().splitlines() if "客户端配置入口" not in line]
+        bodies[name] = "\n".join(lines)
     unique_bodies = set(bodies.values())
-    assert len(unique_bodies) == 1, "三平台技能正文应保持一致（仅 frontmatter 不同）"
+    assert len(unique_bodies) == 1, "三平台技能正文除客户端配置入口外应保持一致"
+
+
+@pytest.mark.parametrize(
+    ("platform", "own_hint", "other_hints"),
+    [
+        ("qoder", "~/.qoder-cn/mcp.json", ("~/.workbuddy/mcp.json", ".trae/mcp.json")),
+        ("workbuddy", "~/.workbuddy/mcp.json", ("~/.qoder-cn/mcp.json", ".trae/mcp.json")),
+        ("trae", ".trae/mcp.json", ("~/.qoder-cn/mcp.json", "~/.workbuddy/mcp.json")),
+    ],
+)
+def test_platform_skill_only_keeps_own_mcp_config_entry(platform, own_hint, other_hints):
+    text = SKILL_PATHS[platform].read_text(encoding="utf-8")
+    assert own_hint in text
+    for hint in other_hints:
+        assert hint not in text, f"{platform} 技能不应再包含站外平台 MCP 配置指引: {hint}"
 
 
 def test_skills_document_all_tools_and_key_guidance():

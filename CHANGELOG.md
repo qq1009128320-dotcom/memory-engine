@@ -6,9 +6,9 @@
 
 ---
 
-## [Unreleased] - 计划版本 v2.3.0（插件市场上架准备版，尚未打 tag/发布）
+## [v2.3.0] - 2026-12-18（插件市场上架准备版）
 
-> 状态说明：v2.3.0 尚未发布（仓库尚无 `v2.3.0` tag、GitHub Release 与 PyPI 包）；文中的日期（2026-12-15 / 2026-12-16）为本地整理与补充日期，不是发布日期。
+> 状态说明：v2.3.0 已打 tag 并发布 GitHub Release（附 sdist/wheel 构建产物）；PyPI 发行名 `memory-engine-mcp` 尚未发布（访问为 404），发布前请使用仓库根 `pip install .` 安装；Docker Hub 推送默认跳过（需仓库变量 `DOCKERHUB_ENABLED=true` 并配置 `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN`）。文中的日期（2026-12-15 / 2026-12-16）为本地整理与补充日期。
 
 ### ✅ 新增（2026-12-16 补充）
 - **统一多模型 LLM 配置（可选脚本）**：`llm_client.py` 支持 OpenAI 兼容的统一配置，优先级为 **环境变量/`.env` > LLM JSON 配置文件 > provider 预设 > 内置默认值**。`LLM_PROVIDER` 支持预设 `deepseek`（默认）、`openai`、`dashscope`（别名 `qwen`）、`moonshot`（别名 `kimi`）、`zhipu`（别名 `glm`）、`siliconflow`、`openai-compatible`（别名 `custom`/`compatible`，未知 provider 也按此类处理）；新增/统一 `LLM_BASE_URL`、`LLM_ENDPOINT`、`LLM_API_KEY`、`LLM_MODEL`、`LLM_TIMEOUT`、`LLM_MAX_TOKENS`、`LLM_MAX_RETRIES`、`LLM_RETRY_DELAY`、`LLM_CONFIG_FILE`（未指定时自动加载 `<DATA_DIR>/llm-config.json`，JSON 键兼容小写与 `LLM_*` 大写）；兼容旧 `DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL`（旧 Base URL 仅在 `provider=deepseek` 或未显式指定 provider 时生效）。`run_extraction.py`、`summary_tree.py` 已接入；MCP server 本身仍不调用 LLM、无需 LLM API Key。
@@ -19,11 +19,17 @@
 - **本地市场就绪验证脚本**：新增 `scripts/verify_market_readiness.py`（客户端配置解析、技能 ZIP 临时构建校验、stdio MCP 冒烟与 24 工具列表检查，支持 `--skip-stdio`）；`Makefile` 增加 `skills` 与 `verify-market` 目标；`tests/test_domestic_docs.py` 增加项目级客户端配置与样例一致性测试。
 
 ### ✅ 修复（2026-12-16 补充）
-- **mypy 类型修复**：修复 `config.py`、`observability.py`、`memory_server.py` 等模块的类型检查问题（本地已完成，待推送/复跑 CI；不宣称 CI 已通过）。
+- **mypy 类型修复**：修复 `config.py`、`observability.py`、`memory_server.py` 等模块的类型检查问题（已推送并在 GitHub Actions CI 复跑通过）。
 - **DSH cordis patch 样例结构**：`examples/clients/deepseek-harness.yaml` 与 `deepseek-harness-http.yaml` 改为官方 cordis patch 的顶层 `- insert:` 包装结构（裸 `- id:` 仅覆盖已有条目）；修正注释中 `memory-engine-mcp` 已上架 PyPI 的误导（当前尚未发布、访问为 404，发布前使用仓库根 `pip install .`）；补充 stdio bridge 环境变量过滤、首次 embedding 约 90MB 与超时提示、两样例共用 `id`/`serverName` 需二选一或改名、HTTP 启动命令与 Bearer header 示例。
 - **配置与文档清理**：移除已不再使用的 `FEISHU_APP_ID` / `FEISHU_APP_SECRET`（仅保留 `FEISHU_ENABLED`）；删除 `migrate_add_faiss_id.py`、`setup.sh`、`sync_all.sh`、`scripts/demo.sh`、`scripts/demo_record.py`、`docs/deploy-key-setup.md`；清理 ChromaDB / `onnxruntime` 残留与死代码；`cron_extract.py` 移除未使用的 `--days` 参数；`scripts/reindex_via_mcp.py` 支持 `--url` / `MCP_URL` 与 `MCP_AUTH_TOKEN`；`scripts/daily_backup.py` 默认使用配置数据目录（`<DATA_DIR>/backups`，可用 `BACKUP_DIR` 覆盖）。
 - **文档与测试同步**：README（中英文）、`PRIVACY.md`、`docs/zh/DOMESTIC_CLIENTS.md`、`docs/zh/DOMESTIC_MARKETPLACE.md`、`docs/en/*`、`docs/windows-deploy-guide.md`、`SKILL.md` 同步统一 LLM 配置、DSH 说明与清理后脚本路径；新增 `tests/test_domestic_docs.py` 回归检查 DSH YAML 结构、`examples/llm/*.json`、文档关键口径与本地链接有效性。
-- **CI 失败摘要输出**：CI 的 pytest 命令增加 `-rf` 失败用例摘要输出，便于定位失败项；当前 CI 仍需推送后复核，不宣称 CI 已通过。
+- **CI 失败摘要输出**：CI 的 pytest 命令增加 `-rf` 失败用例摘要输出，便于定位失败项；推送后 CI（ruff / mypy / pytest / wheel 冒烟）已通过。
+
+### ✅ 修复（2026-12-18 插件市场上架）
+
+- **Qoder 技能名称冲突**：Qoder 开放平台返回 `extension_canonical_name_conflict`（技能名称 `memory-engine` 已被占用），将 `platforms/skills/memory-engine/qoder/SKILL.md` frontmatter 的 `name` 改为 `memory-engine-mcp`（同步更新 `tests/test_skills_packaging.py`），重新打包并成功提审（状态审核中）；WorkBuddy / Trae 技能名称保持不变。
+- **Qoder 审核退回修复（站外平台引导）**：Qoder 审核退回指出 SKILL.md 含 WorkBuddy / Trae 等站外平台 MCP 配置入口；三平台 SKILL.md 改为各平台仅保留本平台 MCP 配置入口（Qoder 版仅留 Qoder 入口，WorkBuddy / Trae 分别只留本平台入口），`.trae/skills/memory-engine/SKILL.md` 同步更新；`tests/test_skills_packaging.py` 将“三平台正文完全一致”改为“除客户端配置入口行外一致”，并新增各平台不得包含站外平台配置指引的断言。
+- **Release 工作流 Docker 推送门控**：`release.yml` 的 `build-and-push` 增加 `if: ${{ vars.DOCKERHUB_ENABLED == 'true' }}`，镜像 tag 改为 `${{ secrets.DOCKERHUB_USERNAME }}/memory-engine:<tag>`；未配置 Docker Hub 凭据时自动跳过，不影响 GitHub Release 的 sdist/wheel 产物。
 
 ### 📝 文档与元数据口径更新
 - **项目简介与版本状态**：README（中英文）、`docs/index.md`、`docs/en/BLOG_POST.md` 与 `pyproject.toml` 的 `description` 改为事实化描述（本地优先的四层 MCP 持久记忆、SQLite + FAISS、24 工具、Python 3.10+）；明确仓库当前版本为 v2.3.0（2026-12-15），尚未发布 GitHub Release 与 PyPI，发布前使用本地 `pip install .`；README 的版本徽章改为指向 `CHANGELOG.md`。

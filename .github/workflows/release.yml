@@ -59,6 +59,9 @@ jobs:
           files: dist/*
 
   build-and-push:
+    # 仅在仓库变量 DOCKERHUB_ENABLED=true 且已配置 DOCKERHUB_USERNAME/DOCKERHUB_TOKEN 时执行；
+    # 未配置 Docker Hub 凭据时自动跳过，不影响 GitHub Release 的 sdist/wheel 产物。
+    if: ${{ vars.DOCKERHUB_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +81,7 @@ jobs:
           context: .
           push: true
           tags: |
-            memory-engine:latest
-            memory-engine:${{ github.event.release.tag_name }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/memory-engine:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/memory-engine:${{ github.event.release.tag_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

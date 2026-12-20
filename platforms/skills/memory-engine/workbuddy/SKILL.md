@@ -33,10 +33,7 @@ Memory Engine 是一个本地优先的四层 Agent 记忆 MCP 服务（24 个工
    }
    ```
 
-   客户端配置入口（以客户端实际版本为准，详见仓库 `docs/zh/DOMESTIC_CLIENTS.md`）：
-   - WorkBuddy：用户级 `~/.workbuddy/mcp.json` 或项目级 `<项目>/.workbuddy/mcp.json`（可含 `"type": "stdio"`），保存后在连接器面板点击 **Trust**。
-   - Trae：项目级 `.trae/mcp.json`，并开启“项目级 MCP”。
-   - Qoder：用户级 `~/.qoder-cn/mcp.json`、项目级 `.mcp.json`，或 `qoder mcp add memory-engine -t stdio -s user -- memory-engine --transport stdio`。
+   客户端配置入口（以 WorkBuddy 客户端实际版本为准）：用户级 `~/.workbuddy/mcp.json` 或项目级 `<项目>/.workbuddy/mcp.json`（可含 `"type": "stdio"`），保存后在连接器面板点击 **Trust**。
 3. **重载/重启客户端**，在工具列表中确认出现 memory 相关工具（如 `memory_search`、`memory_stats`）。宿主可能给工具名加前缀（如 `mcp__memory-engine__memory_search`），以实际工具列表为准。
 4. **若工具列表中没有 memory 相关工具**：先提示用户按上述步骤配置 MCP 并重载客户端；不要假装调用工具，也不要编造结果。若 `command` 找不到，请用户把 `memory-engine` 改为可执行文件绝对路径（避免包含空格的路径）。
 

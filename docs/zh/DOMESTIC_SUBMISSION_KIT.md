@@ -19,7 +19,7 @@
 | 项目 | 内容 | 路径 / 说明 |
 |---|---|---|
 | 仓库 | `https://github.com/qq1009128320-dotcom/memory-engine` | 已确认 public，可匿名访问 |
-| 版本 | `2.3.0` | `pyproject.toml` 为 `2.3.0`；仅 WorkBuddy 技能 frontmatter 含 `version: 2.3.0`（Trae / Qoder 技能无 `version` 字段）；`CHANGELOG.md` 当前工作区为 `[Unreleased] - 计划版本 v2.3.0`（打 tag 并发布后再改为正式日期条目）；**尚未创建 `v2.3.0` tag / GitHub Release** |
+| 版本 | `2.3.0` | `pyproject.toml` 为 `2.3.0`；仅 WorkBuddy 技能 frontmatter 含 `version: 2.3.0`（Trae / Qoder 技能无 `version` 字段）；`CHANGELOG.md` 已改为正式条目 `## [v2.3.0] - 2026-12-18`；已创建 `v2.3.0` tag 与 GitHub Release（附 sdist/wheel 构建产物），PyPI 仍未发布 |
 | 开源协议 | MIT | [LICENSE](../../LICENSE) |
 | 工具数量 | 24 个 MCP 工具 | 覆盖 Memory Tree、偏好、纠错、知识图谱；stdio / Streamable HTTP |
 | 安装命令 | 当前主路径：仓库根目录 `pip install .`（安装后命令为 `memory-engine`） | PyPI 发行名 `memory-engine-mcp` **截至 2026-12-16 尚未发布（404）**；发布后才可用 `pip install memory-engine-mcp` 与 `uvx --from memory-engine-mcp memory-engine --transport stdio`。原 `memory-engine` 在 PyPI 已被第三方占用，**请勿执行 `pip install memory-engine`** |
@@ -216,7 +216,7 @@
 - 生成命令：`python scripts/package_skills.py`（干净克隆后必须先执行）
 - ZIP 内部结构：顶层 `SKILL.md`（单文件）
 - frontmatter 必填：
-  - `name`：`memory-engine`
+  - `name`：`memory-engine-mcp`（原 `memory-engine` 在 Qoder 平台提示已被占用：`extension_canonical_name_conflict`）
   - `description`：**50–300 字**，需包含触发场景、意图与边界；当前 description 已包含“不用于代码库事实检索/联网搜索”
 - 体积上限：打包脚本按 Qoder 上限 20MB 校验（本包远小于该上限）。
 
